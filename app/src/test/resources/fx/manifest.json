@@ -1,0 +1,69 @@
+[
+ {
+  "file": "click_60bpm.wav",
+  "bpm": 60
+ },
+ {
+  "file": "click_90bpm.wav",
+  "bpm": 90
+ },
+ {
+  "file": "click_120bpm.wav",
+  "bpm": 120
+ },
+ {
+  "file": "click_140bpm.wav",
+  "bpm": 140
+ },
+ {
+  "file": "click_174bpm.wav",
+  "bpm": 174
+ },
+ {
+  "file": "click_70bpm.wav",
+  "bpm": 70,
+  "note": "octave pair with 140"
+ },
+ {
+  "file": "chords_C_major.wav",
+  "key": "C major"
+ },
+ {
+  "file": "chords_A_minor.wav",
+  "key": "A minor"
+ },
+ {
+  "file": "chords_G_major.wav",
+  "key": "G major"
+ },
+ {
+  "file": "chords_E_minor.wav",
+  "key": "E minor"
+ },
+ {
+  "file": "chords_D_major.wav",
+  "key": "D major"
+ },
+ {
+  "file": "sine_440_pure.wav",
+  "note": "degenerate: no tempo, pure tone; must not crash, low flatness"
+ },
+ {
+  "file": "white_noise.wav",
+  "note": "flatness near 1, no key, no tempo"
+ },
+ {
+  "file": "silence.wav",
+  "note": "must not divide by zero"
+ },
+ {
+  "file": "mix_Cmaj_120.wav",
+  "bpm": 120,
+  "key": "C major"
+ },
+ {
+  "file": "mix_Amin_70.wav",
+  "bpm": 70,
+  "key": "A minor"
+ }
+]
