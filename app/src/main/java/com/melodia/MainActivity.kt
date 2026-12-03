@@ -38,6 +38,14 @@ import com.melodia.audio.Decoder
 import com.melodia.audio.FeatureCache
 import com.melodia.audio.Library
 import com.melodia.audio.TrackRef
+import com.melodia.net.Catalog
+import com.melodia.net.OnlineEngine
+import com.melodia.net.SongRef
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.ui.text.input.ImeAction
 import com.melodia.dsp.Analyzer
 import com.melodia.dsp.Match
 import com.melodia.dsp.MatchMode
@@ -99,7 +107,13 @@ data class UiState(
     val mode: MatchMode = MatchMode.VIBE,
     val tolerance: Double = 1.0,
     val error: String? = null,
-    val permissionAsked: Boolean = false
+    val permissionAsked: Boolean = false,
+    val online: Boolean = true,
+    val linkText: String = "",
+    val onlineBusy: Boolean = false,
+    val onlineStatus: String = "",
+    val onlineQuery: String? = null,
+    val onlineResults: List<Pair<SongRef, Double>> = emptyList()
 )
 
 @Composable
@@ -149,10 +163,18 @@ fun MelodiaApp(initialUri: Uri?) {
             TopBar(
                 title = if (q == null) t("Melodia", "ميلوديا") else t("Closest matches", "أقرب أغاني"),
                 arabic = lang.arabic,
+                online = state.online,
+                onToggleOnline = { state = state.copy(online = !state.online) },
                 onToggleLang = { lang.arabic = !lang.arabic },
-                onBack = if (q != null) ({ state = state.copy(query = null, matches = emptyList()) }) else null
+                onBack = if (q != null) ({ state = state.copy(query = null, matches = emptyList()) }) else if (state.onlineResults.isNotEmpty()) ({ state = state.copy(onlineResults = emptyList(), onlineQuery = null) }) else null
             )
-            if (q != null) {
+            if (state.onlineResults.isNotEmpty()) {
+                OnlineResultsScreen(
+                    queryTitle = state.onlineQuery ?: "",
+                    results = state.onlineResults,
+                    onOpen = { url -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
+                )
+            } else if (q != null) {
                 ResultsScreen(
                     query = q,
                     matches = state.matches,
@@ -164,6 +186,31 @@ fun MelodiaApp(initialUri: Uri?) {
             } else {
                 LibraryScreen(
                     state = state,
+                    onLinkChange = { state = state.copy(linkText = it) },
+                    onFind = {
+                        val text = state.linkText.trim()
+                        if (text.isNotEmpty()) {
+                            state = state.copy(onlineBusy = true, onlineStatus = "")
+                            scope.launch {
+                                val engine = OnlineEngine(ctx)
+                                val song = withContext(Dispatchers.IO) {
+                                    Catalog.linkKind(text)?.let { Catalog.resolveLink(text) } ?: Catalog.searchOnline(text, 1).firstOrNull()
+                                }
+                                if (song == null) {
+                                    state = state.copy(onlineBusy = false, onlineStatus = "notfound")
+                                    return@launch
+                                }
+                                state = state.copy(onlineStatus = song.artist + " - " + song.title)
+                                val res = withContext(Dispatchers.IO) { runCatching { engine.findSimilar(song) }.getOrDefault(null to emptyList<Pair<SongRef, Double>>()) }
+                                state = state.copy(
+                                    onlineBusy = false,
+                                    onlineQuery = song.artist + " - " + song.title,
+                                    onlineResults = res.second,
+                                    onlineStatus = if (res.second.isEmpty()) "empty" else ""
+                                )
+                            }
+                        }
+                    },
                     hasPermission = audioPermissionGranted(),
                     onScan = {
                         if (audioPermissionGranted()) scanLibrary(ctx, scope) { state = it }
@@ -264,16 +311,45 @@ fun recordSnippet(ctx: android.content.Context, scope: kotlinx.coroutines.Corout
 }
 
 @Composable
-fun TopBar(title: String, arabic: Boolean, onToggleLang: () -> Unit, onBack: (() -> Unit)?) {
-    Row(Modifier.fillMaxWidth().background(Surface1).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+fun TopBar(title: String, arabic: Boolean, online: Boolean, onToggleOnline: () -> Unit, onToggleLang: () -> Unit, onBack: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth().background(Surface1).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) TextButton(onClick = onBack) { Text(t("Back", "رجوع"), color = Coral) }
-        Text(title, color = Cream, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.weight(1f))
+        Text(title, color = Cream, fontWeight = FontWeight.Bold, fontSize = 19.sp, modifier = Modifier.weight(1f))
+        Text(t(if (online) "Online" else "Offline", if (online) "أونلاين" else "أوفلاين"), color = Muted, fontSize = 12.sp)
+        Switch(checked = online, onCheckedChange = { onToggleOnline() }, colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Violet))
         TextButton(onClick = onToggleLang) { Text(if (arabic) "EN" else "AR", color = Violet, fontWeight = FontWeight.Bold) }
     }
 }
 
 @Composable
-fun LibraryScreen(state: UiState, hasPermission: Boolean, onScan: () -> Unit, onPick: () -> Unit, onRecord: () -> Unit, onOpen: (TrackRef) -> Unit) {
+fun OnlineResultsScreen(queryTitle: String, results: List<Pair<SongRef, Double>>, onOpen: (String) -> Unit) {
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Column(Modifier.fillMaxWidth().background(Surface1, RoundedCornerShape(16.dp)).padding(14.dp)) {
+            Text(queryTitle, color = Cream, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text(t("Similar songs, ranked by what they sound like", "أغاني شبهها، مرتبة حسب شكلها الموسيقي"), color = Muted, fontSize = 12.sp)
+        }
+        Spacer(Modifier.height(12.dp))
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(results) { row ->
+                val song = row.first
+                val score = row.second
+                Row(Modifier.fillMaxWidth().background(Surface1, RoundedCornerShape(14.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(song.title, color = Cream, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text(song.artist + (song.bpm?.let { " - ${it.roundToInt()} BPM" } ?: ""), color = Muted, fontSize = 12.sp)
+                    }
+                    Text("${(score * 100).roundToInt()}%", color = Coral, fontWeight = FontWeight.Bold)
+                    if (song.link != null) {
+                        TextButton(onClick = { onOpen(song.link) }) { Text(t("Open", "افتح"), color = Violet, fontSize = 13.sp) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LibraryScreen(state: UiState, onLinkChange: (String) -> Unit, onFind: () -> Unit, hasPermission: Boolean, onScan: () -> Unit, onPick: () -> Unit, onRecord: () -> Unit, onOpen: (TrackRef) -> Unit) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text(t("Find music that feels like this", "لاقي أغاني شبه اللي معاك"),
             color = Cream, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -281,7 +357,37 @@ fun LibraryScreen(state: UiState, hasPermission: Boolean, onScan: () -> Unit, on
         Text(t("Pick a song, share one to Melodia, or record a few seconds. Everything is analysed on your phone - nothing is uploaded, and it works offline.",
                "اختار أغنية، أو ابعت واحدة للتطبيق، أو سجّل كام ثانية. كل التحليل على تليفونك - مفيش أي حاجة بتترفع، والتطبيق شغال أوفلاين."),
             color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
+        if (state.online) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = state.linkText,
+                    onValueChange = onLinkChange,
+                    singleLine = true,
+                    placeholder = { Text(t("Paste a song link or type a name", "الصق لينك أغنية أو اكتب اسمها"), color = Muted, fontSize = 13.sp) },
+                    modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Cream, unfocusedTextColor = Cream)
+                )
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = onFind, enabled = !state.onlineBusy, colors = ButtonDefaults.buttonColors(containerColor = Coral)) {
+                    Text(t("Find", "دوّر"))
+                }
+            }
+            if (state.onlineBusy) {
+                Spacer(Modifier.height(8.dp))
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Coral)
+                Text(t("Analysing the song and its neighbours...", "بحلل الأغنية والأغاني القريبة منها..."), color = Muted, fontSize = 12.sp)
+            }
+            if (state.onlineStatus == "notfound") {
+                Text(t("Could not find that song online.", "مش لاقي الأغنية دي أونلاين."), color = Color(0xFFFF6B6B), fontSize = 13.sp)
+            } else if (state.onlineStatus == "empty") {
+                Text(t("Found the song but no similar previews. Try another.", "لقيت الأغنية بس مفيش معاينات شبهها. جرّب غيرها."), color = Muted, fontSize = 13.sp)
+            } else if (state.onlineStatus.isNotBlank()) {
+                Text(t("Now: ", "دلوقتي: ") + state.onlineStatus, color = Cream, fontSize = 13.sp)
+            }
+            Spacer(Modifier.height(10.dp))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onScan, colors = ButtonDefaults.buttonColors(containerColor = Violet)) {
                 Text(t(if (hasPermission) "Scan my music" else "Allow music access", if (hasPermission) "افحص مكتبتي" else "اسمح بالوصول للموسيقى"))

@@ -44,6 +44,20 @@ object Catalog {
 
     fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
 
+    /** Binary GET, for preview audio. */
+    fun httpGetBytes(url: String, timeoutMs: Int = 15000): ByteArray {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = timeoutMs
+        c.readTimeout = timeoutMs
+        c.setRequestProperty("User-Agent", UA)
+        try {
+            require(c.responseCode in 200..299) { "http ${c.responseCode}" }
+            return c.inputStream.use { it.readBytes() }
+        } finally {
+            c.disconnect()
+        }
+    }
+
     // ---------- link resolution ----------
 
     fun linkKind(link: String): String? = when {

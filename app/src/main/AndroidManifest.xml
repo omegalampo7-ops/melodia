@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <!-- No INTERNET permission: analysis runs on the device and nothing is uploaded. -->
+  <!-- INTERNET is used only by the optional online mode: a link or a search word is sent to Deezer/iTunes.
+       Audio is never uploaded, and the offline mode works with the network off. -->
+  <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
   <uses-permission android:name="android.permission.RECORD_AUDIO" />
