@@ -145,7 +145,11 @@ fun resample(x: DoubleArray, from: Int, to: Int): DoubleArray {
 
 object Analyzer {
 
-    fun analyze(input: Audio, id: String, title: String): TrackFeatures {
+    /**
+     * @param maxSeconds how much of the middle of the track to analyse. A short window (45 s) is
+     * enough to fingerprint a library track; the query track gets the full window.
+     */
+    fun analyze(input: Audio, id: String, title: String, maxSeconds: Double = 180.0): TrackFeatures {
         val sr = input.sr
         val x = input.mono
         val skip = (2.0 * sr).toInt()
@@ -155,7 +159,7 @@ object Analyzer {
         if (to - from < NFFT * 4) {
             return empty(id, title)
         }
-        val maxLen = (180.0 * sr).toInt()
+        val maxLen = (maxSeconds * sr).toInt()
         if (to - from > maxLen) { val mid = (from + to) / 2; from = mid - maxLen / 2; to = mid + maxLen / 2 }
         val seg = x.copyOfRange(from, to)
 

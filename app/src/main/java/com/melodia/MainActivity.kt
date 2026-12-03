@@ -204,8 +204,9 @@ fun scanLibrary(ctx: android.content.Context, scope: kotlinx.coroutines.Coroutin
         for ((i, tr) in missing.withIndex()) {
             val feats = withContext(Dispatchers.IO) {
                 runCatching {
-                    val audio = Decoder.decode(ctx, tr.uri)
-                    Analyzer.analyze(audio, tr.uri.toString(), tr.title)
+                    // a 45 s window is enough to index a library track; the query track gets the full 3 minutes
+                    val audio = Decoder.decode(ctx, tr.uri, maxSeconds = 45)
+                    Analyzer.analyze(audio, tr.uri.toString(), tr.title, maxSeconds = 45.0)
                 }.getOrNull()
             }
             if (feats != null) acc[tr.uri.toString()] = feats
