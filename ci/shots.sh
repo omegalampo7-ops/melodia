@@ -22,10 +22,10 @@ for i in $(seq 1 60); do [ "$($ADB shell getprop sys.boot_completed | tr -d '\r'
 sleep 5
 
 APK=/tmp/melodia-v2.apk
-WANT=5b9d313370c794248075bde5dd42cd77d7f5d0efbe1a15be2bb7f7013146af2b
+WANT=767277d974f8ec45523f0856a15b55805d9c84f32e5ca08c08d81ae4c21789e5
 for try in 1 2 3 4 5; do
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 --max-time 300 -o $APK \
-    https://github.com/omegalampo7-ops/melodia-v2/releases/download/v2.3-signed/melodia-2.3.apk && break
+    https://github.com/omegalampo7-ops/melodia-v2/releases/download/v2.4-signed/melodia-2.4.apk && break
   echo "download try $try failed"; rm -f $APK; sleep 10
 done
 GOT=$(sha256sum $APK | cut -d' ' -f1)
