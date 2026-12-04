@@ -22,13 +22,6 @@ sleep 5
 $ADB install -r app/build/outputs/apk/debug/*.apk
 $ADB shell pm grant $PKG android.permission.READ_MEDIA_AUDIO >/dev/null 2>&1
 $ADB shell pm grant $PKG android.permission.RECORD_AUDIO >/dev/null 2>&1
-$ADB shell mkdir -p /sdcard/Music >/dev/null 2>&1
-for f in app/src/test/resources/fx/*.wav; do $ADB push "$f" /sdcard/Music/ >/dev/null 2>&1; done
-$ADB shell cmd media_scanner scan /sdcard/Music >/dev/null 2>&1 || true
-for f in $(ls app/src/test/resources/fx/*.wav | xargs -n1 basename); do
-  $ADB shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Music/$f" >/dev/null 2>&1
-done
-sleep 3
 dump() { rm -f /tmp/ui.xml; for i in 1 2 3; do $ADB shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; $ADB pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; [ -s /tmp/ui.xml ] && break; sleep 2; done; }
 tapText() {
   dump
@@ -51,28 +44,65 @@ PY
   echo "TAP $1 -> $coords" >> $OUT/tour.log
   $ADB shell input tap $coords; sleep ${2:-4}
 }
+# try several needles in order; first that resolves wins
+tapAny() {
+  local wait="${@: -1}"
+  local needles=("${@:1:$#-1}")
+  for n in "${needles[@]}"; do tapText "$n" "$wait" && return 0; done
+  echo "MISS-ALL ${needles[*]}" >> $OUT/tour.log; return 1
+}
 shot() { $ADB exec-out screencap -p > $OUT/$1.png; echo "SHOT $1" >> $OUT/tour.log; }
+# hide the soft keyboard only if it is actually shown, so BACK never navigates away
+hideKb() {
+  for i in 1 2 3; do
+    if ! $ADB shell dumpsys input_method 2>/dev/null | grep -q 'mInputShown=true'; then echo "KB already hidden" >> $OUT/tour.log; return 0; fi
+    $ADB shell input keyevent KEYCODE_BACK; sleep 1
+  done
+  echo "KB hidden" >> $OUT/tour.log
+}
+clearField() { $ADB shell input keyevent KEYCODE_MOVE_END >/dev/null 2>&1; $ADB shell input keyevent 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 >/dev/null 2>&1; sleep 1; }
+typeQ() { $ADB shell input text "$1"; sleep 1; }
+FIND=( "دوّر" "دور" "Find" )
 $ADB shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 20
+hideKb; sleep 2
 shot 01-home
-tapText "افحص مكتبتي" 6
-shot 02-scanning
-sleep 45
-shot 03-library
-tapText "chords_C_major" 8
-shot 04-results
-tapText "نفس الإيقاع" 6
-shot 05-mode-tempo
-$ADB shell input keyevent KEYCODE_BACK; sleep 3
-tapText "EN" 5
-shot 06-english
+
+# ONLINE PATH: a real, well-known song, searched over the network
+typeQ "Light%sof%sthe%Seven"
+hideKb; sleep 2
+shot 02-query-typed
+tapAny "${FIND[@]}" 0.8
+shot 03-loading-start
+sleep 2; shot 04-loading-counter
+sleep 4; shot 05-first-results
+sleep 25; shot 06-results-final
+$ADB shell dumpsys input_method >/dev/null 2>&1
+
+# FAILURE STATE 1: nonsense query, still online
+clearField
+typeQ "zzqx%sqjv%sqwzz"
+hideKb; sleep 2
+tapAny "${FIND[@]}" 0.8
+sleep 25; shot 07-nonsense-query
+
+# FAILURE STATE 2: no network
 $ADB shell cmd connectivity airplane-mode enable >/dev/null 2>&1
-$ADB shell svc wifi disable >/dev/null 2>&1; sleep 2
-tapText "Scan my music" 6
-sleep 30
-shot 07-offline-scan
+$ADB shell svc wifi disable >/dev/null 2>&1
+sleep 4
+clearField
+typeQ "Light%sof%sthe%Seven"
+hideKb; sleep 2
+tapAny "${FIND[@]}" 0.8
+sleep 25; shot 08-no-network
 $ADB shell cmd connectivity airplane-mode disable >/dev/null 2>&1
 $ADB shell svc wifi enable >/dev/null 2>&1
+sleep 4
+
+# English UI on the results screen
+tapAny "EN" 5
+hideKb; sleep 1
+shot 09-english
 $ADB logcat -d | grep -iE "AndroidRuntime|melodia" | tail -40 > $OUT/log.txt
 $ADB logcat -d | grep -i "FATAL EXCEPTION" | tail -5 > $OUT/crash.txt
 echo "=== TOUR LOG ===" >&3; cat $OUT/tour.log >&3
