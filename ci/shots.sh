@@ -22,16 +22,16 @@ sleep 5
 
 # Install the published 0.7 release APK, not a local build.
 APK=/tmp/melodia-v2.apk
-WANT=677110236e3c2e836f1dfbefa16f69f99a171381887021de00c090e8b24220aa
+WANT=eba9b06cf26f80b83cbef7e2b443a22bd9097aaeaa001c2b28ff5d0326fa2775
 for try in 1 2 3 4 5; do
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 --max-time 300 -o $APK \
-    https://github.com/omegalampo7-ops/melodia-v2/releases/download/v1.1/melodia-1.1.apk && break
+    https://github.com/omegalampo7-ops/melodia-v2/releases/download/v1.2/melodia-1.2.apk && break
   echo "download try $try failed"; rm -f $APK; sleep 10
 done
 GOT=$(sha256sum $APK | cut -d' ' -f1)
 echo "APK sha256: $GOT"
 if [ "$GOT" = "$WANT" ]; then
-  echo "SHA256 OK: matches 6771102..."
+  echo "SHA256 OK: matches eba9b06..."
 else
   echo "SHA256 MISMATCH: wanted $WANT got $GOT"
   echo "REFUSING to install: the downloaded APK is not the build under test." >&3
@@ -103,6 +103,9 @@ shot 03-q1-loading
 sleep 25; shot 04-q1-mid
 sleep 45; shot 05-q1-final
 $ADB shell input swipe 540 1900 540 700 400; sleep 2; shot 05b-q1-scrolled
+sleep 30
+tapText "\u25B6" 2
+sleep 12; shot 05c-playing
 
 # SEARCH 2: same song again
 clearField
@@ -122,6 +125,8 @@ sleep 70; shot 08-q3-final
 $ADB logcat -d > $OUT/logcat-full.txt
 $ADB logcat -d | grep -iE "AndroidRuntime|melodia" | tail -80 > $OUT/log.txt
 $ADB logcat -d | grep -iE "codec|omx|allocate|failed|deezer|dzcdn" | tail -400 > $OUT/codec.txt
+$ADB logcat -d | grep -E "Melodia" | tail -300 > $OUT/playback.txt
+$ADB shell dumpsys media.audio_flinger > $OUT/audio_flinger.txt 2>&1
 $ADB logcat -d | grep -i "FATAL EXCEPTION" | tail -5 > $OUT/crash.txt
 echo "=== TOUR LOG ===" >&3; cat $OUT/tour.log >&3
 cd $GITHUB_WORKSPACE
