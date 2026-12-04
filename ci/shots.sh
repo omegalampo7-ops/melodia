@@ -69,14 +69,18 @@ hideKb; sleep 2
 shot 01-home
 
 # ONLINE PATH: a real, well-known song, searched over the network
-typeQ "Light%sof%sthe%Seven"
+$ADB shell input text "Light"; $ADB shell input keyevent 62
+$ADB shell input text "of"; $ADB shell input keyevent 62
+$ADB shell input text "the"; $ADB shell input keyevent 62
+$ADB shell input text "Seven"; sleep 1
 hideKb; sleep 2
 shot 02-query-typed
 tapAny "${FIND[@]}" 0.8
 shot 03-loading-start
-sleep 2; shot 04-loading-counter
-sleep 4; shot 05-first-results
-sleep 25; shot 06-results-final
+sleep 3; shot 04-loading-counter
+sleep 6; shot 05-first-results
+sleep 25; shot 06-results-mid
+sleep 30; shot 07-results-final
 $ADB shell dumpsys input_method >/dev/null 2>&1
 
 # FAILURE STATE 1: nonsense query, still online
@@ -84,17 +88,20 @@ clearField
 typeQ "zzqx%sqjv%sqwzz"
 hideKb; sleep 2
 tapAny "${FIND[@]}" 0.8
-sleep 25; shot 07-nonsense-query
+sleep 25; shot 08-nonsense-query
 
 # FAILURE STATE 2: no network
 $ADB shell cmd connectivity airplane-mode enable >/dev/null 2>&1
 $ADB shell svc wifi disable >/dev/null 2>&1
 sleep 4
 clearField
-typeQ "Light%sof%sthe%Seven"
+$ADB shell input text "Light"; $ADB shell input keyevent 62
+$ADB shell input text "of"; $ADB shell input keyevent 62
+$ADB shell input text "the"; $ADB shell input keyevent 62
+$ADB shell input text "Seven"; sleep 1
 hideKb; sleep 2
 tapAny "${FIND[@]}" 0.8
-sleep 25; shot 08-no-network
+sleep 25; shot 09-no-network
 $ADB shell cmd connectivity airplane-mode disable >/dev/null 2>&1
 $ADB shell svc wifi enable >/dev/null 2>&1
 sleep 4
@@ -102,7 +109,7 @@ sleep 4
 # English UI on the results screen
 tapAny "EN" 5
 hideKb; sleep 1
-shot 09-english
+shot 10-english
 $ADB logcat -d | grep -iE "AndroidRuntime|melodia" | tail -40 > $OUT/log.txt
 $ADB logcat -d | grep -i "FATAL EXCEPTION" | tail -5 > $OUT/crash.txt
 echo "=== TOUR LOG ===" >&3; cat $OUT/tour.log >&3
