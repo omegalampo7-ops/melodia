@@ -22,16 +22,16 @@ sleep 5
 
 # Install the published 0.7 release APK, not a local build.
 APK=/tmp/melodia-v2.apk
-WANT=4eba3cf73d5fdb4e648e62b3bd610fffa37a9e7884b61e8b4303d5384f4220ca
+WANT=677110236e3c2e836f1dfbefa16f69f99a171381887021de00c090e8b24220aa
 for try in 1 2 3 4 5; do
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 --max-time 300 -o $APK \
-    https://github.com/omegalampo7-ops/melodia-v2/releases/download/v1.0/melodia-1.0.apk && break
+    https://github.com/omegalampo7-ops/melodia-v2/releases/download/v1.1/melodia-1.1.apk && break
   echo "download try $try failed"; rm -f $APK; sleep 10
 done
 GOT=$(sha256sum $APK | cut -d' ' -f1)
 echo "APK sha256: $GOT"
 if [ "$GOT" = "$WANT" ]; then
-  echo "SHA256 OK: matches 4eba3cf7..."
+  echo "SHA256 OK: matches 6771102..."
 else
   echo "SHA256 MISMATCH: wanted $WANT got $GOT"
   echo "REFUSING to install: the downloaded APK is not the build under test." >&3
