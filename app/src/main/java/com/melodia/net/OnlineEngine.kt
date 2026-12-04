@@ -65,7 +65,10 @@ class OnlineEngine(private val ctx: Context) {
      */
     fun candidatePool(song: SongRef, perRelated: Int = 6): List<SongRef> {
         val seed = Catalog.enrich(song)
-        val artistId = if (seed.id > 0) seed.id else Catalog.deezerArtistId(seed.artist)
+        // seed.id is a TRACK id. Asking /artist/{trackId}/radio returns no data, which silently
+        // emptied the whole pool in 0.7 and 0.8. Resolve the real artist id from the track.
+        val artistId = (if (seed.id > 0) Catalog.deezerArtistIdForTrack(seed.id) else 0)
+            .takeIf { it > 0 } ?: Catalog.deezerArtistId(seed.artist)
         if (artistId <= 0) return emptyList()
         val out = ArrayList<SongRef>()
         out.addAll(Catalog.deezerArtistRadio(artistId, 40))
@@ -120,6 +123,10 @@ class OnlineEngine(private val ctx: Context) {
      * Analyse the query and a slice of candidates, four previews at a time, and hand back ranked
      * results as soon as five are ready. Progress is reported per item so the UI can show numbers.
      */
+    /** Why the last search ended where it did, for the error line on screen. */
+    @Volatile
+    var lastDiag: String = ""
+
     suspend fun findSimilar(
         song: SongRef,
         queryText: String? = null,
@@ -140,6 +147,7 @@ class OnlineEngine(private val ctx: Context) {
             dedupeBySong(candidatePool(seed))
                 .filter { !sameSong(it.title, seedTitle) }
         }
+        if (full.isEmpty()) lastDiag = "pool empty"
         val seedBpm = seed.bpm
         val pool = withContext(Dispatchers.IO) {
             if (seedBpm != null && seedBpm > 0) {
@@ -194,6 +202,7 @@ class OnlineEngine(private val ctx: Context) {
             .filter { it.second >= top * 0.45 }
             .map { (song, score) -> song to (score / top) }
             .take(show)
+        lastDiag = "pool ${full.size}, analysed ${analysed.size}, kept ${final.size}"
         onPartial?.invoke(final, false)
         return q to final
     }

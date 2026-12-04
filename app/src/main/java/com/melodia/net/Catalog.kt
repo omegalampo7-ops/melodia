@@ -243,6 +243,12 @@ object Catalog {
         o.optJSONArray("data")?.optJSONObject(0)?.optJSONObject("artist")?.optInt("id", 0) ?: 0
     }.getOrDefault(0)
 
+    /** The artist behind a track id. /track/{id} is the only place that answers this exactly. */
+    fun deezerArtistIdForTrack(trackId: Int): Int = runCatching {
+        val o = JSONObject(httpGet("https://api.deezer.com/track/$trackId"))
+        o.optJSONObject("artist")?.optInt("id", 0) ?: 0
+    }.getOrDefault(0)
+
     fun deezerArtistTop(artistId: Int, limit: Int = 25): List<SongRef> =
         runCatching { parseDeezerSearch(httpGet("https://api.deezer.com/artist/$artistId/top?limit=$limit")) }
             .getOrDefault(emptyList())

@@ -120,7 +120,8 @@ data class UiState(
     val onlineTotal: Int = 0,
     val provisional: Boolean = false,
     val onlineQuery: String? = null,
-    val onlineResults: List<Pair<SongRef, Double>> = emptyList()
+    val onlineResults: List<Pair<SongRef, Double>> = emptyList(),
+    val onlineDiag: String = ""
 )
 
 @Composable
@@ -162,6 +163,7 @@ fun MelodiaApp(initialUri: Uri?) {
         state = state.copy(onlineBusy = true, onlineStatus = "", onlineResults = emptyList(), onlineProgress = 0, onlineTotal = 0)
         scope.launch {
             val kind = Catalog.linkKind(text)
+            var engineDiag = ""
             val outcome = runCatching {
                 val engine = OnlineEngine(ctx)
                 val resolved = if (kind != null) withContext(Dispatchers.IO) { Catalog.resolveLink(text) } else null
@@ -194,6 +196,7 @@ fun MelodiaApp(initialUri: Uri?) {
                             }
                         }
                     )
+                    engineDiag = engine.lastDiag
                     Triple(resolved?.title, res.first, res.second)
                 }
             }
@@ -209,6 +212,7 @@ fun MelodiaApp(initialUri: Uri?) {
                 onlineBusy = false,
                 onlineQuery = if (linkTitle != null) linkTitle else text,
                 onlineResults = ranked,
+                onlineDiag = if (ranked.isEmpty()) engineDiag else "",
                 provisional = false,
                 onlineStatus = when {
                     linkTitle != null && q == null -> "linkfound"
@@ -465,7 +469,13 @@ fun OnlineRow(song: SongRef, score: Double, provisional: Boolean, playing: Boole
     }
     Text(if (provisional) "\u2026" else (score * 100).roundToInt().toString() + "%", color = Coral, fontWeight = FontWeight.Bold)
     if (song.link != null) {
-      TextButton(onClick = { onOpen(song.link) }) { Text(t("Open", "\u0627\u0641\u062a\u062d"), color = Violet, fontSize = 13.sp) }
+      TextButton(onClick = { onOpen(song.link) }) {
+        Text(
+          if (song.source == "deezer") t("Open on Deezer", "\u0627\u0641\u062a\u062d \u0639\u0644\u0649 \u062f\u064a\u0632\u0631")
+          else t("Open link", "\u0627\u0641\u062a\u062d \u0627\u0644\u0644\u064a\u0646\u0643"),
+          color = Violet, fontSize = 13.sp
+        )
+      }
     }
   }
 }
@@ -521,8 +531,9 @@ fun LibraryScreen(state: UiState, onLinkChange: (String) -> Unit, onFind: () -> 
         } else if (state.onlineStatus == "notfound") {
             Text(t("Could not find that song online. Try another name.", "مش لاقي الأغنية دي أونلاين. جرّب اسم تاني."), color = Color(0xFFFF6B6B), fontSize = 13.sp)
         } else if (state.onlineStatus == "empty") {
-            Text(t("Found it, but every preview failed to load. Try another song.",
-                   "لقيتها بس كل المعاينات فشلت تتحمل. جرّب أغنية تانية."), color = Color(0xFFFF6B6B), fontSize = 13.sp)
+            Text(t("Found it, but no candidate could be analysed. Try another song.",
+                   "لقيتها بس مفيش مرشح اتحلل. جرّب أغنية تانية.") + (if (state.onlineDiag.isBlank()) "" else " (" + state.onlineDiag + ")"),
+                color = Color(0xFFFF6B6B), fontSize = 13.sp)
         } else if (state.onlineStatus.isNotBlank() && !state.onlineBusy) {
             Text(t("Now: ", "دلوقتي: ") + state.onlineStatus, color = Muted, fontSize = 13.sp)
         }
