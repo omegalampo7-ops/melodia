@@ -30,7 +30,13 @@ for try in 1 2 3 4 5; do
 done
 GOT=$(sha256sum $APK | cut -d' ' -f1)
 echo "APK sha256: $GOT"
-if [ "$GOT" = "$WANT" ]; then echo "SHA256 OK: matches 120a6167..."; else echo "SHA256 MISMATCH: wanted $WANT"; fi
+if [ "$GOT" = "$WANT" ]; then
+  echo "SHA256 OK: matches 120a6167..."
+else
+  echo "SHA256 MISMATCH: wanted $WANT got $GOT"
+  echo "REFUSING to install: the downloaded APK is not the build under test." >&3
+  exit 1
+fi
 ls -l $APK
 $ADB install -r $APK
 $ADB shell pm grant $PKG android.permission.READ_MEDIA_AUDIO >/dev/null 2>&1
