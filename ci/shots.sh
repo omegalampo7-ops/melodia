@@ -22,10 +22,10 @@ for i in $(seq 1 60); do [ "$($ADB shell getprop sys.boot_completed | tr -d '\r'
 sleep 5
 
 APK=/tmp/melodia-v2.apk
-WANT=74c657a19e8db40e9c76c1693a8ee4c2f7f9bdffac707941643bf811f2e1a187
+WANT=fd654b7ef1eca2fe9e6139c5361bf53bc6b56cd82531779d6091aaea5d7bea7d
 for try in 1 2 3 4 5; do
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 --max-time 300 -o $APK \
-    https://github.com/omegalampo7-ops/melodia-v2/releases/download/v2.1-signed/melodia-2.1.apk && break
+    https://github.com/omegalampo7-ops/melodia-v2/releases/download/v2.2-signed/melodia-2.2.apk && break
   echo "download try $try failed"; rm -f $APK; sleep 10
 done
 GOT=$(sha256sum $APK | cut -d' ' -f1)
@@ -36,6 +36,7 @@ if [ "$GOT" != "$WANT" ]; then
   exit 1
 fi
 $ADB install -r $APK
+$ADB shell pm clear $PKG >/dev/null 2>&1
 $ADB shell dumpsys package $PKG | grep -E 'versionCode|versionName' | head -3 >> $OUT/tour.log
 $ADB shell pm grant $PKG android.permission.READ_MEDIA_AUDIO >/dev/null 2>&1
 $ADB shell pm grant $PKG android.permission.RECORD_AUDIO >/dev/null 2>&1
