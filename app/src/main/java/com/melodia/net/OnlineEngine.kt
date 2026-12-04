@@ -89,6 +89,18 @@ class OnlineEngine(private val ctx: Context) {
             .sortedByDescending { it.rank }
     }
 
+    /** "Light of the Seven (From ...) [Remastered]" and "Light of the Seven - Live" are one song. */
+    private fun normTitle(t: String): String =
+        Catalog.cleanQuery(t).lowercase()
+            .replace(Regex("\\b(feat|ft|featuring|remaster|remastered|version|live|edit|mix|acoustic|instrumental|cover)\\b"), " ")
+            .replace(Regex("[^\\p{L}\\p{N} ]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+    /** One row per song, not one per recording: keeps the most popular representative of each title. */
+    private fun dedupeBySong(list: List<SongRef>): List<SongRef> =
+        list.groupBy { normTitle(it.title) }.values.mapNotNull { g -> g.maxByOrNull { it.rank } }
+
     /** Tempo distance that treats a double or half tempo as the same groove. */
     private fun tempoDistance(seedBpm: Double, candBpm: Double): Double =
         listOf(0.5, 1.0, 2.0).minOf { r -> Math.abs(candBpm * r - seedBpm) }
@@ -122,9 +134,12 @@ class OnlineEngine(private val ctx: Context) {
         val full = withContext(Dispatchers.IO) {
             val searched = if (queryText.isNullOrBlank()) emptyList() else
                 runCatching { Catalog.searchOnline(queryText, 40) }.getOrDefault(emptyList())
-            (searched + candidatePool(seed))
-                .filter { it.previewUrl != null }
-                .distinctBy { (it.title + "|" + it.artist).lowercase() }
+            val seedTitle = normTitle(seed.title)
+            dedupeBySong(
+                (searched + candidatePool(seed))
+                    .filter { it.previewUrl != null }
+                    .distinctBy { (it.title + "|" + it.artist).lowercase() }
+            ).filter { normTitle(it.title) != seedTitle }
         }
         val seedBpm = seed.bpm
         val pool = withContext(Dispatchers.IO) {
@@ -167,7 +182,13 @@ class OnlineEngine(private val ctx: Context) {
             }
         }
         }
-        val final = rank(q, analysed, mode, show)
+        val seedTitleFinal = normTitle(seed.title)
+        val rankedAll = rank(q, analysed, mode, show * 4)
+        val seen = HashSet<String>()
+        val final = rankedAll.filter { (song, _) ->
+            val k = normTitle(song.title)
+            k != seedTitleFinal && seen.add(k)
+        }.take(show)
         onPartial?.invoke(final, false)
         return q to final
     }

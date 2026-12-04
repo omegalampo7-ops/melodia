@@ -168,7 +168,7 @@ fun MelodiaApp(initialUri: Uri?) {
                 val seed = withContext(Dispatchers.IO) {
                     when {
                         resolved != null -> Catalog.bestMatchFor(resolved)
-                        else -> Catalog.searchOnline(text, 1).firstOrNull()?.let { Catalog.bestMatchFor(it) ?: it }
+                        else -> Catalog.searchOnlineStrict(text, 5).firstOrNull()?.let { Catalog.bestMatchFor(it) ?: it }
                     }
                 }
                 if (seed == null) {
@@ -462,8 +462,9 @@ fun LibraryScreen(state: UiState, onLinkChange: (String) -> Unit, onFind: () -> 
                 modifier = Modifier.fillMaxWidth(), color = Coral
             )
             Text(
-                t("Downloading and analysing " + state.onlineProgress + " of " + state.onlineTotal,
-                  "بيحمّل وبحلل " + state.onlineProgress + " من " + state.onlineTotal),
+                if (state.onlineTotal == 0) t("Searching the catalogue...", "بيدوّر في الكتالوج...")
+                else t("Downloading and analysing " + state.onlineProgress + " of " + state.onlineTotal,
+                       "بيحمّل وبحلل " + state.onlineProgress + " من " + state.onlineTotal),
                 color = Cream, fontSize = 13.sp
             )
         }

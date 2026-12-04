@@ -170,6 +170,13 @@ object Catalog {
 
     // ---------- calls ----------
 
+    /** Same as searchOnline but lets a network failure through, so the UI can tell it from "no results". */
+    fun searchOnlineStrict(query: String, limit: Int = 10): List<SongRef> {
+        val deezer = parseDeezerSearch(httpGet("https://api.deezer.com/search?q=${enc(query)}&limit=$limit"))
+        if (deezer.isNotEmpty()) return deezer
+        return parseITunes(httpGet("https://itunes.apple.com/search?term=${enc(query)}&entity=song&limit=$limit"))
+    }
+
     fun searchOnline(query: String, limit: Int = 10): List<SongRef> {
         val deezer = runCatching { parseDeezerSearch(httpGet("https://api.deezer.com/search?q=${enc(query)}&limit=$limit")) }
             .getOrDefault(emptyList())
