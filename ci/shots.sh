@@ -22,16 +22,16 @@ sleep 5
 
 # Install the published 0.7 release APK, not a local build.
 APK=/tmp/melodia-v2.apk
-WANT=eba9b06cf26f80b83cbef7e2b443a22bd9097aaeaa001c2b28ff5d0326fa2775
+WANT=21fe0c8ff485489946fb927621be78c71bbf856ba147e0f80d7039d5c5a42f67
 for try in 1 2 3 4 5; do
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 --max-time 300 -o $APK \
-    https://github.com/omegalampo7-ops/melodia-v2/releases/download/v1.2/melodia-1.2.apk && break
+    https://github.com/omegalampo7-ops/melodia-v2/releases/download/v1.3/melodia-1.3.apk && break
   echo "download try $try failed"; rm -f $APK; sleep 10
 done
 GOT=$(sha256sum $APK | cut -d' ' -f1)
 echo "APK sha256: $GOT"
 if [ "$GOT" = "$WANT" ]; then
-  echo "SHA256 OK: matches eba9b06..."
+  echo "SHA256 OK: matches 21fe0c8..."
 else
   echo "SHA256 MISMATCH: wanted $WANT got $GOT"
   echo "REFUSING to install: the downloaded APK is not the build under test." >&3
@@ -73,7 +73,7 @@ hideKb() {
   done
 }
 clearField() {
-  $ADB shell input tap 540 350 >/dev/null 2>&1; sleep 1
+  $ADB shell input tap 540 460 >/dev/null 2>&1; sleep 1
   $ADB shell input keyevent KEYCODE_MOVE_END >/dev/null 2>&1
   $ADB shell input keyevent 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 >/dev/null 2>&1
   sleep 1
@@ -86,6 +86,25 @@ typeWords() {
   done
   sleep 1
 }
+
+listdump() {
+  dump
+  python3 - "$1" <<'PY' >> $OUT/lists.txt
+import sys, xml.etree.ElementTree as ET
+label = sys.argv[1]
+try:
+    root = ET.parse('/tmp/ui.xml').getroot()
+except Exception:
+    print(label + ' :: DUMP-FAILED'); raise SystemExit
+texts = []
+for n in root.iter('node'):
+    t = (n.get('text') or '').strip()
+    if t:
+        texts.append(t)
+print(label + ' :: ' + ' | '.join(texts))
+PY
+}
+
 FIND=( "دوّر" "دور" "Find" )
 tapFind() { for n in "${FIND[@]}"; do tapText "$n" 0.8 && return 0; done; echo "MISS-ALL FIND" >> $OUT/tour.log; return 1; }
 
@@ -94,33 +113,44 @@ sleep 20
 hideKb; sleep 2
 shot 01-home
 
-# SEARCH 1: Ramin Djawadi - Light of the Seven
-typeWords Ramin Djawadi Light of the Seven
-hideKb; sleep 2
-shot 02-q1-typed
-tapFind
-shot 03-q1-loading
-sleep 25; shot 04-q1-mid
-sleep 45; shot 05-q1-final
-$ADB shell input swipe 540 1900 540 700 400; sleep 2; shot 05b-q1-scrolled
-sleep 30
-tapText "\u25B6" 2
-sleep 12; shot 05c-playing
+SEED="Ramin Djawadi Light of the Seven"
 
-# SEARCH 2: same song again
-clearField
-typeWords Ramin Djawadi Light of the Seven
-hideKb; sleep 2
-tapFind
-sleep 70; shot 06-q2-final
+# Three searches in one session
+for i in 1 2 3; do
+  clearField
+  typeWords $SEED
+  hideKb; sleep 2
+  tapFind
+  sleep 55
+  shot 1-session1-run$i
+  listdump "session1-run$i"
+done
 
-# SEARCH 3: Daft Punk - Get Lucky
+# Force stop and relaunch, then three more
+$ADB shell am force-stop $PKG
+sleep 3
+$ADB shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 18
+hideKb; sleep 2
+shot 2-relaunched
+for i in 1 2 3; do
+  clearField
+  typeWords $SEED
+  hideKb; sleep 2
+  tapFind
+  sleep 15
+  shot 2-session2-run$i
+  listdump "session2-run$i"
+done
+
+# A different seed, to show the cache does not freeze the app on one song
 clearField
 typeWords Daft Punk Get Lucky
 hideKb; sleep 2
-shot 07-q3-typed
 tapFind
-sleep 70; shot 08-q3-final
+sleep 55
+shot 3-other-seed
+listdump "other-seed"
 
 $ADB logcat -d > $OUT/logcat-full.txt
 $ADB logcat -d | grep -iE "AndroidRuntime|melodia" | tail -80 > $OUT/log.txt
