@@ -18,13 +18,13 @@ jobs:
         run: |
           [ -f debug.keystore ] || keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
       - run: chmod +x ./gradlew
-      - name: Build debug APK
+      - name: Build Debug APK
         run: |
           for i in 1 2 3; do
-            if ./gradlew assembleDebug --stacktrace; then exit 0; fi
-            echo "gradle attempt $i of 3 failed"
-            if [ "$i" = "3" ]; then exit 1; fi
+            ./gradlew assembleDebug --stacktrace && exit 0
+            echo "gradle attempt $i failed, retrying in 20s"
             sleep 20
           done
+          exit 1
       - name: Emulator tour
         run: bash ci/shots.sh
