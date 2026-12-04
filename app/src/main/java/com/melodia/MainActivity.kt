@@ -124,6 +124,50 @@ data class UiState(
     val onlineDiag: String = ""
 )
 
+/** Plays the seed while the analysis runs, so the screen is never silent. */
+object SeedPlayer {
+  private var mp: android.media.MediaPlayer? = null
+
+  private fun attrs(): android.media.AudioAttributes =
+    android.media.AudioAttributes.Builder()
+      .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+      .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+      .build()
+
+  fun play(url: String) {
+    stop()
+    runCatching {
+      val p = android.media.MediaPlayer()
+      p.setAudioAttributes(attrs())
+      p.setDataSource(url)
+      p.setOnPreparedListener { it.start() }
+      p.setOnCompletionListener { stop() }
+      p.setOnErrorListener { _, _, _ -> stop(); true }
+      p.prepareAsync()
+      mp = p
+    }.onFailure { stop() }
+  }
+
+  fun playUri(ctx: android.content.Context, uri: Uri) {
+    stop()
+    runCatching {
+      val p = android.media.MediaPlayer()
+      p.setAudioAttributes(attrs())
+      p.setDataSource(ctx, uri)
+      p.setOnPreparedListener { it.start() }
+      p.setOnCompletionListener { stop() }
+      p.setOnErrorListener { _, _, _ -> stop(); true }
+      p.prepareAsync()
+      mp = p
+    }.onFailure { stop() }
+  }
+
+  fun stop() {
+    runCatching { mp?.stop(); mp?.release() }
+    mp = null
+  }
+}
+
 @Composable
 fun MelodiaApp(initialUri: Uri?) {
     val ctx = LocalContext.current
@@ -176,6 +220,7 @@ fun MelodiaApp(initialUri: Uri?) {
                 if (seed == null) {
                     Triple(resolved?.title, null, emptyList<Pair<SongRef, Double>>())
                 } else {
+                    seed.previewUrl?.let { u -> SeedPlayer.play(u) }
                     val res = engine.findSimilar(
                         seed,
                         queryText = if (kind == null) text else (seed.title + " " + seed.artist),
@@ -197,6 +242,7 @@ fun MelodiaApp(initialUri: Uri?) {
                         }
                     )
                     engineDiag = engine.lastDiag
+                    SeedPlayer.stop()
                     Triple(resolved?.title, res.first, res.second)
                 }
             }
@@ -320,6 +366,7 @@ fun scanLibrary(ctx: android.content.Context, scope: kotlinx.coroutines.Coroutin
 }
 
 fun analyzeOne(ctx: android.content.Context, scope: kotlinx.coroutines.CoroutineScope, uri: Uri, title: String?, update: (UiState) -> Unit) {
+  SeedPlayer.playUri(ctx, uri)
     scope.launch {
         update(UiState(analyzing = title ?: uri.lastPathSegment ?: "audio", features = FeatureCache.load(ctx)))
         val feats = withContext(Dispatchers.IO) {
@@ -447,15 +494,19 @@ fun OnlineResultsList(results: List<Pair<SongRef, Double>>, onOpen: (String) -> 
           playing = row.first.previewUrl != null && row.first.previewUrl == playingUrl,
           onPlay = { u -> if (u == playingUrl) stopPlayback() else playPreview(u) },
           onOpen = onOpen,
-          dim = true
+          dim = true,
+          showScore = false
         )
       }
     }
   }
 }
 
+/** "The Man, The Legend /" is a truncated field, not a title. Drop the trailing separator. */
+fun tidyTitle(raw: String): String = raw.replace(Regex("[\\s/,;:-]+$"), "").trim()
+
 @Composable
-fun OnlineRow(song: SongRef, score: Double, provisional: Boolean, playing: Boolean, onPlay: (String) -> Unit, onOpen: (String) -> Unit, dim: Boolean = false) {
+fun OnlineRow(song: SongRef, score: Double, provisional: Boolean, playing: Boolean, onPlay: (String) -> Unit, onOpen: (String) -> Unit, dim: Boolean = false, showScore: Boolean = true) {
   val preview = song.previewUrl
   Row(Modifier.fillMaxWidth().background(Surface1, RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
     if (preview != null) {
@@ -464,10 +515,12 @@ fun OnlineRow(song: SongRef, score: Double, provisional: Boolean, playing: Boole
       }
     }
     Column(Modifier.weight(1f)) {
-      Text(song.title, color = if (dim) Muted else Cream, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
+      Text(tidyTitle(song.title), color = if (dim) Muted else Cream, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
       Text(song.artist + (song.bpm?.let { " - " + it.roundToInt() + " BPM" } ?: ""), color = Muted, fontSize = 12.sp, maxLines = 1)
     }
-    Text(if (provisional) "\u2026" else (score * 100).roundToInt().toString() + "%", color = Coral, fontWeight = FontWeight.Bold)
+    if (showScore) {
+      Text(if (provisional) "\u2026" else (score * 100).roundToInt().toString() + "%", color = Coral, fontWeight = FontWeight.Bold)
+    }
     if (song.link != null) {
       TextButton(onClick = { onOpen(song.link) }) {
         Text(
@@ -476,6 +529,8 @@ fun OnlineRow(song: SongRef, score: Double, provisional: Boolean, playing: Boole
           color = Violet, fontSize = 13.sp
         )
       }
+    } else {
+      Text(t("Not on Deezer", "\u0645\u0634 \u0645\u062a\u0627\u062d \u0639\u0644\u0649 \u062f\u064a\u0632\u0631"), color = Muted, fontSize = 11.sp)
     }
   }
 }

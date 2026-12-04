@@ -1,6 +1,7 @@
 package com.melodia.net
 
 import android.content.Context
+import android.util.Log
 import android.net.Uri
 import com.melodia.audio.Decoder
 import com.melodia.dsp.Analyzer
@@ -33,11 +34,14 @@ class OnlineEngine(private val ctx: Context) {
     fun analysePreview(song: SongRef, key: String, maxSeconds: Int = 30): TrackFeatures? {
         val url = song.previewUrl ?: return null
         val f = previewFile(key)
-        return runCatching {
+        return try {
             if (!f.exists() || f.length() < 1024) f.writeBytes(Catalog.httpGetBytes(url, 8000))
             val audio = Decoder.decode(ctx, Uri.fromFile(f), maxSeconds = maxSeconds)
             Analyzer.analyze(audio, song.title + "|" + song.artist, song.title, maxSeconds = maxSeconds.toDouble())
-        }.getOrNull()
+        } catch (e: Throwable) {
+            Log.e("Melodia", "analyse failed id=" + song.id + " '" + song.title + "' by " + song.artist + ": " + e, e)
+            null
+        }
     }
 
     private fun withTempo(f: TrackFeatures, song: SongRef): TrackFeatures {
@@ -123,6 +127,10 @@ class OnlineEngine(private val ctx: Context) {
      * Analyse the query and a slice of candidates, four previews at a time, and hand back ranked
      * results as soon as five are ready. Progress is reported per item so the UI can show numbers.
      */
+    companion object {
+        private val poolCache = HashMap<String, List<SongRef>>()
+    }
+
     /** Why the last search ended where it did, for the error line on screen. */
     @Volatile
     var lastDiag: String = ""
@@ -140,13 +148,14 @@ class OnlineEngine(private val ctx: Context) {
         val q = withContext(Dispatchers.IO) { analysePreview(seed, "q_" + seed.artist + seed.title) }
             ?.let { withTempo(it, seed) } ?: return null to emptyList()
 
-        val full = withContext(Dispatchers.IO) {
-            val searched = if (queryText.isNullOrBlank()) emptyList() else
-                runCatching { Catalog.searchOnline(queryText, 40) }.getOrDefault(emptyList())
+        // Same seed, same pool, same list. Deezer's radio playlist shifts between calls, which made
+        // a repeated search move under the user's finger. Pinned per seed for the session.
+        val poolKey = (seed.artist + "|" + seed.title).lowercase()
+        val full = poolCache[poolKey] ?: withContext(Dispatchers.IO) {
             val seedTitle = normTitle(seed.title)
             dedupeBySong(candidatePool(seed))
                 .filter { !sameSong(it.title, seedTitle) }
-        }
+        }.also { poolCache[poolKey] = it }
         if (full.isEmpty()) lastDiag = "pool empty"
         val seedBpm = seed.bpm
         val pool = withContext(Dispatchers.IO) {
@@ -179,9 +188,12 @@ class OnlineEngine(private val ctx: Context) {
         for (chunk in pool.chunked(4)) {
             val pairs = chunk.map { c ->
                 async(Dispatchers.IO) {
-                    c to runCatching {
+                    c to try {
                         analysePreview(c, "c_" + c.artist + c.title, maxSeconds = 20)?.let { withTempo(it, c) }
-                    }.getOrNull()
+                    } catch (e: Throwable) {
+                        Log.e("Melodia", "candidate failed id=" + c.id + " '" + c.title + "': " + e, e)
+                        null
+                    }
                 }
             }.awaitAll()
             for ((songRef, feats) in pairs) {
