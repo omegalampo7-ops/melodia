@@ -93,7 +93,7 @@ class OnlineEngine(private val ctx: Context) {
      * Analyse the query and the most promising candidates, then rank them by audio similarity.
      * Only the analysed slice can be ranked honestly, so the caller shows exactly those results.
      */
-    fun findSimilar(song: SongRef, mode: MatchMode = MatchMode.VIBE, maxAnalyse: Int = 26, show: Int = 25):
+    fun findSimilar(song: SongRef, queryText: String? = null, mode: MatchMode = MatchMode.VIBE, maxAnalyse: Int = 26, show: Int = 25):
         Pair<TrackFeatures?, List<Pair<SongRef, Double>>> {
         val seed = Catalog.enrich(song)
         val q = analysePreview(seed, "q_" + seed.artist + seed.title)?.let { withTempo(it, seed) }
@@ -101,7 +101,11 @@ class OnlineEngine(private val ctx: Context) {
         // pick the slice that gets analysed: when Deezer knows the seed's tempo, prefer candidates
         // whose published BPM is close (octave-folded), otherwise take the most popular ones
         val seedBpm = seed.bpm
-        val full = candidatePool(seed)
+        val searched = if (queryText.isNullOrBlank()) emptyList() else
+            runCatching { Catalog.searchOnline(queryText, 40) }.getOrDefault(emptyList())
+        val full = (searched + candidatePool(seed))
+            .filter { it.previewUrl != null }
+            .distinctBy { (it.title + "|" + it.artist).lowercase() }
         val pool = if (seedBpm != null && seedBpm > 0) {
             val probed = full.take(40).map { c ->
                 val b = if (c.id > 0) Catalog.deezerTrackBpm(c.id) else 0.0

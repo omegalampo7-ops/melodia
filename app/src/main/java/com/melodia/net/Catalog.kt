@@ -184,6 +184,42 @@ object Catalog {
         else -> null
     }
 
+    /** Titles from links carry noise: "(Official Audio)", "OST", "Season 6", "ft. ...", brackets. */
+    fun cleanQuery(raw: String): String {
+        var t = raw
+        listOf("official video", "official audio", "official music video", "lyrics", "lyric video",
+            "audio", "hd", "hq", "remastered", "ost", "soundtrack", "full song", "video clip")
+            .forEach { t = t.replace(it, " ", ignoreCase = true) }
+        t = t.replace(Regex("\\[.*?\\]"), " ").replace(Regex("\\(.*?\\)"), " ")
+        t = t.replace(Regex("(?i)\\bft\\..*$"), " ")
+        t = t.replace(Regex("\\s{2,}"), " ").trim().trim('-', ':', '|', '.', ',')
+        return t
+    }
+
+    /**
+     * Turns a resolved link (or a loose name) into a catalogue track that actually has a preview.
+     * Tries, in order: the cleaned artist+title, the cleaned title alone, the last dash segment,
+     * then iTunes. Returns null only when the catalogue genuinely has no playable match.
+     */
+    fun bestMatchFor(song: SongRef): SongRef? {
+        val cleaned = cleanQuery(song.artist + " " + song.title)
+        val titleOnly = cleanQuery(song.title)
+        val lastSegment = song.title.split(" - ").map { it.trim() }.lastOrNull()?.let { cleanQuery(it) } ?: titleOnly
+        val queries = listOf(cleaned, titleOnly, lastSegment).filter { it.isNotBlank() }.distinct()
+        for (q in queries) {
+            val hits = runCatching { parseDeezerSearch(httpGet("https://api.deezer.com/search?q=${enc(q)}&limit=8")) }
+                .getOrDefault(emptyList()).filter { it.previewUrl != null }
+            val hit = hits.maxByOrNull { it.rank }
+            if (hit != null) return hit
+        }
+        for (q in queries) {
+            val hit = runCatching { parseITunes(httpGet("https://itunes.apple.com/search?term=${enc(q)}&entity=song&limit=5")) }
+                .getOrDefault(emptyList()).firstOrNull { it.previewUrl != null }
+            if (hit != null) return hit
+        }
+        return null
+    }
+
     fun enrich(song: SongRef): SongRef {
         if (song.title.isBlank()) return song
         val found = runCatching {

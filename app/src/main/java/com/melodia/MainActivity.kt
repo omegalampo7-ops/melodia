@@ -156,15 +156,26 @@ fun MelodiaApp(initialUri: Uri?) {
             return
         }
         if (!state.online) state = state.copy(online = true)
-        state = state.copy(onlineBusy = true, onlineStatus = "")
+        state = state.copy(onlineBusy = true, onlineStatus = "", onlineResults = emptyList())
         scope.launch {
+            val kind = Catalog.linkKind(text)
             val outcome = runCatching {
                 withContext(Dispatchers.IO) {
                     val engine = OnlineEngine(ctx)
-                    val song = Catalog.linkKind(text)?.let { Catalog.resolveLink(text) }
-                        ?: Catalog.searchOnline(text, 1).firstOrNull()
-                        ?: return@withContext null
-                    engine.findSimilar(song)
+                    val resolved = if (kind != null) Catalog.resolveLink(text) else null
+                    val seed = when {
+                        resolved != null -> Catalog.bestMatchFor(resolved)
+                        else -> Catalog.searchOnline(text, 1).firstOrNull()?.let { Catalog.bestMatchFor(it) ?: it }
+                    }
+                    if (seed == null) {
+                        Triple(resolved?.title, null, emptyList<Pair<SongRef, Double>>())
+                    } else {
+                        val res = engine.findSimilar(
+                            seed,
+                            queryText = if (kind == null) text else (seed.title + " " + seed.artist)
+                        )
+                        Triple(resolved?.title, res.first, res.second)
+                    }
                 }
             }
             val res = outcome.getOrNull()
@@ -172,14 +183,17 @@ fun MelodiaApp(initialUri: Uri?) {
                 state = state.copy(onlineBusy = false, onlineStatus = "failed", onlineResults = emptyList())
                 return@launch
             }
-            val song = res.first
+            val linkTitle = res.first
+            val q = res.second
+            val ranked = res.third
             state = state.copy(
                 onlineBusy = false,
-                onlineQuery = state.linkText.trim(),
-                onlineResults = res.second,
+                onlineQuery = if (linkTitle != null) linkTitle else state.linkText.trim(),
+                onlineResults = ranked,
                 onlineStatus = when {
-                    song == null -> "notfound"
-                    res.second.isEmpty() -> "empty"
+                    linkTitle != null && q == null -> "linkfound"
+                    q == null -> "notfound"
+                    ranked.isEmpty() -> "empty"
                     else -> ""
                 }
             )
@@ -451,7 +465,11 @@ fun LibraryScreen(state: UiState, onLinkChange: (String) -> Unit, onFind: () -> 
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Coral)
             Text(t("Searching and analysing the neighbours...", "بدوّر وبحلل الأغاني القريبة..."), color = Cream, fontSize = 13.sp)
         }
-        if (state.onlineStatus == "needtext") {
+        if (state.onlineStatus == "linkfound") {
+            Text(t("Found the video: " + state.onlineQuery + " - but the catalogue has no playable version of it.",
+                   "لاقيت الفيديو: " + state.onlineQuery + " - بس مفيش نسخة فيها بريفيو في الكتالوج."),
+                color = Color(0xFFFF6B6B), fontSize = 13.sp)
+        } else         if (state.onlineStatus == "needtext") {
             Text(t("Type a song name or paste a link first.", "اكتب اسم أغنية أو الصق لينك الأول."), color = Color(0xFFFF6B6B), fontSize = 13.sp)
         } else if (state.onlineStatus == "failed") {
             Text(t("The search failed. Check your internet and try again.", "البحث فشل. اتأكد من النت وجرّب تاني."), color = Color(0xFFFF6B6B), fontSize = 13.sp)
@@ -470,12 +488,21 @@ fun LibraryScreen(state: UiState, onLinkChange: (String) -> Unit, onFind: () -> 
                "اكتب اسم أو الصق لينك فوق، أو اختار أغنية من تليفونك. كل التحليل على تليفونك."),
             color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onScan, colors = ButtonDefaults.buttonColors(containerColor = Violet)) {
-                Text(t(if (hasPermission) "Scan my music" else "Allow music access", if (hasPermission) "افحص مكتبتي" else "اسمح بالوصول للموسيقى"))
+        Button(
+            onClick = onScan,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Violet)
+        ) {
+            Text(t(if (hasPermission) "Scan my music" else "Allow music access", if (hasPermission) "افحص مكتبتي" else "اسمح بالموسيقى"), maxLines = 1)
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onPick, modifier = Modifier.weight(1f)) {
+                Text(t("Open file", "افتح ملف"), color = Coral, maxLines = 1)
             }
-            OutlinedButton(onClick = onPick) { Text(t("Open file", "افتح ملف"), color = Coral) }
-            OutlinedButton(onClick = onRecord) { Text(t("Record", "سجّل"), color = Coral) }
+            OutlinedButton(onClick = onRecord, modifier = Modifier.weight(1f)) {
+                Text(t("Record", "سجّل"), color = Coral, maxLines = 1)
+            }
         }
         Spacer(Modifier.height(14.dp))
         if (state.scanning) {
