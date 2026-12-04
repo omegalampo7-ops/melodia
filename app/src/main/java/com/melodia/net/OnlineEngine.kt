@@ -58,35 +58,37 @@ class OnlineEngine(private val ctx: Context) {
      * rather than a dozen: the seed artist's top tracks, the top tracks of its related artists,
      * the artist radio playlist, and the chart of the seed's genre.
      */
-    fun candidatePool(song: SongRef, perRelated: Int = 8): List<SongRef> {
+    /**
+     * The candidate pool: the seed artist's radio playlist plus the top tracks of its related
+     * artists. Nothing else - a genre chart drags in whatever is charting, which is how a
+     * Christmas record ended up next to a film score.
+     */
+    fun candidatePool(song: SongRef, perRelated: Int = 6): List<SongRef> {
         val seed = Catalog.enrich(song)
         val artistId = if (seed.id > 0) seed.id else Catalog.deezerArtistId(seed.artist)
+        if (artistId <= 0) return emptyList()
         val out = ArrayList<SongRef>()
-        if (artistId > 0) {
-            out.addAll(Catalog.deezerArtistTop(artistId, 25))
-            out.addAll(Catalog.deezerArtistRadio(artistId, 40))
-            val related = runCatching {
-                Catalog.parseDeezerRelatedArtists(
-                    Catalog.httpGet("https://api.deezer.com/artist/$artistId/related?limit=10"))
-            }.getOrDefault(emptyList())
-            for (name in related) {
-                val rid = Catalog.deezerArtistId(name)
-                if (rid > 0) out.addAll(Catalog.deezerArtistTop(rid, perRelated))
-            }
+        out.addAll(Catalog.deezerArtistRadio(artistId, 40))
+        val related = runCatching {
+            Catalog.parseDeezerRelatedArtists(Catalog.httpGet("https://api.deezer.com/artist/$artistId/related?limit=10"))
+        }.getOrDefault(emptyList())
+        for (name in related) {
+            val rid = Catalog.deezerArtistId(name)
+            if (rid > 0) out.addAll(Catalog.deezerArtistTop(rid, perRelated))
         }
-        if (seed.albumId > 0) {
-            val genre = Catalog.deezerGenreOfAlbum(seed.albumId)
-            if (genre > 0) out.addAll(Catalog.deezerGenreChart(genre, 100))
-        }
-        if (out.size < 40) {
-            out.addAll(runCatching { Catalog.searchOnline(seed.artist, 25) }.getOrDefault(emptyList()))
-        }
-        val seedKey = (seed.title + "|" + seed.artist).lowercase()
+        val seedKey = normTitle(seed.title)
         return out
             .filter { it.previewUrl != null && it.title.isNotBlank() }
-            .filter { (it.title + "|" + it.artist).lowercase() != seedKey }
+            .filter { !sameSong(it.title, seedKey) }
             .distinctBy { (it.title + "|" + it.artist).lowercase() }
             .sortedByDescending { it.rank }
+    }
+
+    /** Song-level match: a cover or a "From ..." version of the seed is the seed, not a neighbour. */
+    private fun sameSong(candidateTitle: String, seedKey: String): Boolean {
+        val k = normTitle(candidateTitle)
+        if (k.isEmpty() || seedKey.isEmpty()) return false
+        return k == seedKey || k.contains(seedKey) || seedKey.contains(k)
     }
 
     /** "Light of the Seven (From ...) [Remastered]" and "Light of the Seven - Live" are one song. */
@@ -122,7 +124,7 @@ class OnlineEngine(private val ctx: Context) {
         song: SongRef,
         queryText: String? = null,
         mode: MatchMode = MatchMode.VIBE,
-        maxAnalyse: Int = 12,
+        maxAnalyse: Int = 16,
         show: Int = 25,
         onProgress: ((Int, Int) -> Unit)? = null,
         onPartial: ((List<Pair<SongRef, Double>>, Boolean) -> Unit)? = null
@@ -135,11 +137,8 @@ class OnlineEngine(private val ctx: Context) {
             val searched = if (queryText.isNullOrBlank()) emptyList() else
                 runCatching { Catalog.searchOnline(queryText, 40) }.getOrDefault(emptyList())
             val seedTitle = normTitle(seed.title)
-            dedupeBySong(
-                (searched + candidatePool(seed))
-                    .filter { it.previewUrl != null }
-                    .distinctBy { (it.title + "|" + it.artist).lowercase() }
-            ).filter { normTitle(it.title) != seedTitle }
+            dedupeBySong(candidatePool(seed))
+                .filter { !sameSong(it.title, seedTitle) }
         }
         val seedBpm = seed.bpm
         val pool = withContext(Dispatchers.IO) {
@@ -160,7 +159,9 @@ class OnlineEngine(private val ctx: Context) {
                 val score = if (dist != null) (1.0 - (dist / 60.0).coerceIn(0.0, 1.0)) else 0.0
                 c to score
             }.sortedByDescending { it.second }.take(show)
-            if (provisional.isNotEmpty()) onPartial.invoke(provisional, true)
+            val pBest = provisional.firstOrNull()?.second ?: 0.0
+            val pRel = if (pBest > 0) provisional.map { (s2, sc) -> s2 to sc / pBest } else provisional
+            if (pRel.isNotEmpty()) onPartial.invoke(pRel, true)
         }
 
         val analysed = ArrayList<Candidate>()
@@ -185,10 +186,14 @@ class OnlineEngine(private val ctx: Context) {
         val seedTitleFinal = normTitle(seed.title)
         val rankedAll = rank(q, analysed, mode, show * 4)
         val seen = HashSet<String>()
-        val final = rankedAll.filter { (song, _) ->
-            val k = normTitle(song.title)
-            k != seedTitleFinal && seen.add(k)
-        }.take(show)
+        val unique = rankedAll.filter { (song, _) ->
+            !sameSong(song.title, seedTitleFinal) && seen.add(normTitle(song.title))
+        }
+        val top = unique.firstOrNull()?.second ?: 0.0
+        val final = if (top <= 0) emptyList() else unique
+            .filter { it.second >= top * 0.45 }
+            .map { (song, score) -> song to (score / top) }
+            .take(show)
         onPartial?.invoke(final, false)
         return q to final
     }
