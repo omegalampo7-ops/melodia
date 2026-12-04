@@ -22,10 +22,10 @@ sleep 5
 
 # Install the published 0.7 release APK, not a local build.
 APK=/tmp/melodia-v2.apk
-WANT=e9c5bf41bb78d0ea7676e47fddacc91b7701a2ed5482a5a4ebe8216dd3e7f11e
+WANT=b431d14c7962a5499e3c49b748129636f61b3567a1ab9be1be1d3a5d9c48b623
 for try in 1 2 3 4 5; do
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 --max-time 300 -o $APK \
-    https://github.com/omegalampo7-ops/melodia-v2/releases/download/v1.8-probe/melodia-1.8-probe.apk && break
+    https://github.com/omegalampo7-ops/melodia-v2/releases/download/v2.0-test/melodia-2.0-test.apk && break
   echo "download try $try failed"; rm -f $APK; sleep 10
 done
 GOT=$(sha256sum $APK | cut -d' ' -f1)
@@ -167,7 +167,20 @@ git checkout --orphan shots-out; git rm -rf . >/dev/null 2>&1; git clean -fdx >/
 cp $OUT/* . ; git add -A; git commit -qm shots
 git push -f origin shots-out > $OUT/push.log 2>&1
 echo "PUSH EXIT $?" >&3; cat $OUT/push.log >&3
-$ADB logcat -d | grep -E "fp probe|fp file|UnsatisfiedLink|fpcalc" >> $OUT/playback.txt 2>&1
-echo "probe lines:" >> $OUT/playback.txt
-$ADB logcat -d | grep -E "fp probe" >> $OUT/playback.txt 2>&1
+: > $OUT/answers.txt
+run_q() {
+  $ADB shell am force-stop $PKG
+  $ADB shell am start -n $PKG/com.melodia.MainActivity --es q "$1" >/dev/null 2>&1
+  sleep 14
+  echo "### $1" >> $OUT/answers.txt
+  $ADB logcat -d -s Melodia:I | grep -E "answer q=|row |no match|artist path|track path" | tail -12 >> $OUT/answers.txt
+}
+run_q "احمد مكي"
+run_q "عمرو دياب"
+run_q "حمادة هلال"
+run_q "فيروز"
+run_q "رامي صبري"
+run_q "نسيني الدنيا"
+run_q "بشرة خير"
+$ADB logcat -d > $OUT/logcat-full.txt 2>&1
 exit 0
