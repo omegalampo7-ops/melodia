@@ -8,6 +8,11 @@ import com.melodia.dsp.MatchMode
 import com.melodia.dsp.Matcher
 import com.melodia.dsp.Norm
 import com.melodia.dsp.TrackFeatures
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 
@@ -29,7 +34,7 @@ class OnlineEngine(private val ctx: Context) {
         val url = song.previewUrl ?: return null
         val f = previewFile(key)
         return runCatching {
-            if (!f.exists() || f.length() < 1024) f.writeBytes(Catalog.httpGetBytes(url))
+            if (!f.exists() || f.length() < 1024) f.writeBytes(Catalog.httpGetBytes(url, 8000))
             val audio = Decoder.decode(ctx, Uri.fromFile(f), maxSeconds = maxSeconds)
             Analyzer.analyze(audio, song.title + "|" + song.artist, song.title, maxSeconds = maxSeconds.toDouble())
         }.getOrNull()
@@ -74,7 +79,6 @@ class OnlineEngine(private val ctx: Context) {
             if (genre > 0) out.addAll(Catalog.deezerGenreChart(genre, 100))
         }
         if (out.size < 40) {
-            // last resort: iTunes covers artists Deezer has never heard of, especially in Arabic
             out.addAll(runCatching { Catalog.searchOnline(seed.artist, 25) }.getOrDefault(emptyList()))
         }
         val seedKey = (seed.title + "|" + seed.artist).lowercase()
@@ -89,43 +93,70 @@ class OnlineEngine(private val ctx: Context) {
     private fun tempoDistance(seedBpm: Double, candBpm: Double): Double =
         listOf(0.5, 1.0, 2.0).minOf { r -> Math.abs(candBpm * r - seedBpm) }
 
-    /**
-     * Analyse the query and the most promising candidates, then rank them by audio similarity.
-     * Only the analysed slice can be ranked honestly, so the caller shows exactly those results.
-     */
-    fun findSimilar(song: SongRef, queryText: String? = null, mode: MatchMode = MatchMode.VIBE, maxAnalyse: Int = 26, show: Int = 25):
-        Pair<TrackFeatures?, List<Pair<SongRef, Double>>> {
-        val seed = Catalog.enrich(song)
-        val q = analysePreview(seed, "q_" + seed.artist + seed.title)?.let { withTempo(it, seed) }
-            ?: return null to emptyList()
-        // pick the slice that gets analysed: when Deezer knows the seed's tempo, prefer candidates
-        // whose published BPM is close (octave-folded), otherwise take the most popular ones
-        val seedBpm = seed.bpm
-        val searched = if (queryText.isNullOrBlank()) emptyList() else
-            runCatching { Catalog.searchOnline(queryText, 40) }.getOrDefault(emptyList())
-        val full = (searched + candidatePool(seed))
-            .filter { it.previewUrl != null }
-            .distinctBy { (it.title + "|" + it.artist).lowercase() }
-        val pool = if (seedBpm != null && seedBpm > 0) {
-            val probed = full.take(40).map { c ->
-                val b = if (c.id > 0) Catalog.deezerTrackBpm(c.id) else 0.0
-                if (b > 0) c.copy(bpm = b) else c
-            }
-            probed.sortedBy { c -> c.bpm?.let { tempoDistance(seedBpm, it) } ?: Double.MAX_VALUE }.take(maxAnalyse)
-        } else {
-            full.take(maxAnalyse)
-        }
-        val analysed = ArrayList<Candidate>()
-        for (c in pool) {
-            val f = analysePreview(c, "c_" + c.artist + c.title)?.let { withTempo(it, c) } ?: continue
-            analysed.add(Candidate(c, f))
-        }
-        if (analysed.isEmpty()) return q to emptyList()
+    private fun rank(q: TrackFeatures, analysed: List<Candidate>, mode: MatchMode, show: Int): List<Pair<SongRef, Double>> {
+        if (analysed.isEmpty()) return emptyList()
         val norm = Norm.of(analysed.map { it.features } + q)
-        val ranked = analysed.map { cand ->
+        return analysed.map { cand ->
             val (score, _) = Matcher.similarity(q, cand.features, norm, mode)
             cand.song to score
         }.sortedByDescending { it.second }.take(show)
-        return q to ranked
+    }
+
+    /**
+     * Analyse the query and a slice of candidates, four previews at a time, and hand back ranked
+     * results as soon as five are ready. Progress is reported per item so the UI can show numbers.
+     */
+    suspend fun findSimilar(
+        song: SongRef,
+        queryText: String? = null,
+        mode: MatchMode = MatchMode.VIBE,
+        maxAnalyse: Int = 12,
+        show: Int = 25,
+        onProgress: ((Int, Int) -> Unit)? = null,
+        onPartial: ((List<Pair<SongRef, Double>>) -> Unit)? = null
+    ): Pair<TrackFeatures?, List<Pair<SongRef, Double>>> {
+        val seed = Catalog.enrich(song)
+        val q = withContext(Dispatchers.IO) { analysePreview(seed, "q_" + seed.artist + seed.title) }
+            ?.let { withTempo(it, seed) } ?: return null to emptyList()
+
+        val full = withContext(Dispatchers.IO) {
+            val searched = if (queryText.isNullOrBlank()) emptyList() else
+                runCatching { Catalog.searchOnline(queryText, 40) }.getOrDefault(emptyList())
+            (searched + candidatePool(seed))
+                .filter { it.previewUrl != null }
+                .distinctBy { (it.title + "|" + it.artist).lowercase() }
+        }
+        val seedBpm = seed.bpm
+        val pool = withContext(Dispatchers.IO) {
+            if (seedBpm != null && seedBpm > 0) {
+                val probed = full.take(30).map { c ->
+                    val b = if (c.id > 0) Catalog.deezerTrackBpm(c.id) else 0.0
+                    if (b > 0) c.copy(bpm = b) else c
+                }
+                probed.sortedBy { c -> c.bpm?.let { tempoDistance(seedBpm, it) } ?: Double.MAX_VALUE }.take(maxAnalyse)
+            } else full.take(maxAnalyse)
+        }
+
+        val analysed = ArrayList<Candidate>()
+        var done = 0
+        onProgress?.invoke(0, pool.size)
+        coroutineScope {
+        for (chunk in pool.chunked(4)) {
+            val pairs = chunk.map { c ->
+                async(Dispatchers.IO) {
+                    c to runCatching {
+                        analysePreview(c, "c_" + c.artist + c.title, maxSeconds = 20)?.let { withTempo(it, c) }
+                    }.getOrNull()
+                }
+            }.awaitAll()
+            for ((songRef, feats) in pairs) {
+                done++
+                onProgress?.invoke(done, pool.size)
+                if (feats != null) analysed.add(Candidate(songRef, feats))
+            }
+            if (analysed.size >= 5) onPartial?.invoke(rank(q, analysed, mode, show))
+        }
+        }
+        return q to rank(q, analysed, mode, show)
     }
 }
