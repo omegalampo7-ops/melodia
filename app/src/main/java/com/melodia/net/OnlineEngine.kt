@@ -113,7 +113,7 @@ class OnlineEngine(private val ctx: Context) {
         maxAnalyse: Int = 12,
         show: Int = 25,
         onProgress: ((Int, Int) -> Unit)? = null,
-        onPartial: ((List<Pair<SongRef, Double>>) -> Unit)? = null
+        onPartial: ((List<Pair<SongRef, Double>>, Boolean) -> Unit)? = null
     ): Pair<TrackFeatures?, List<Pair<SongRef, Double>>> {
         val seed = Catalog.enrich(song)
         val q = withContext(Dispatchers.IO) { analysePreview(seed, "q_" + seed.artist + seed.title) }
@@ -137,6 +137,17 @@ class OnlineEngine(private val ctx: Context) {
             } else full.take(maxAnalyse)
         }
 
+        // first pass: rank on what the catalogue already knows, so a real list appears in seconds
+        val seedTempo = seedBpm ?: q.bpm
+        if (onPartial != null) {
+            val provisional = pool.map { c ->
+                val dist = if (seedTempo > 0) c.bpm?.let { tempoDistance(seedTempo, it) } else null
+                val score = if (dist != null) (1.0 - (dist / 60.0).coerceIn(0.0, 1.0)) else 0.0
+                c to score
+            }.sortedByDescending { it.second }.take(show)
+            if (provisional.isNotEmpty()) onPartial.invoke(provisional, true)
+        }
+
         val analysed = ArrayList<Candidate>()
         var done = 0
         onProgress?.invoke(0, pool.size)
@@ -154,9 +165,10 @@ class OnlineEngine(private val ctx: Context) {
                 onProgress?.invoke(done, pool.size)
                 if (feats != null) analysed.add(Candidate(songRef, feats))
             }
-            if (analysed.size >= 5) onPartial?.invoke(rank(q, analysed, mode, show))
         }
         }
-        return q to rank(q, analysed, mode, show)
+        val final = rank(q, analysed, mode, show)
+        onPartial?.invoke(final, false)
+        return q to final
     }
 }

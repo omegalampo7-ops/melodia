@@ -118,6 +118,7 @@ data class UiState(
     val onlineStatus: String = "",
     val onlineProgress: Int = 0,
     val onlineTotal: Int = 0,
+    val provisional: Boolean = false,
     val onlineQuery: String? = null,
     val onlineResults: List<Pair<SongRef, Double>> = emptyList()
 )
@@ -181,10 +182,14 @@ fun MelodiaApp(initialUri: Uri?) {
                                 state = state.copy(onlineProgress = done, onlineTotal = total)
                             }
                         },
-                        onPartial = { partial ->
+                        onPartial = { partial, isProvisional ->
                             scope.launch(Dispatchers.Main) {
                                 if (partial.isNotEmpty()) {
-                                    state = state.copy(onlineResults = partial, onlineQuery = state.onlineQuery?.ifBlank { text } ?: text)
+                                    state = state.copy(
+                                        onlineResults = partial,
+                                        onlineQuery = state.onlineQuery?.ifBlank { text } ?: text,
+                                        provisional = isProvisional
+                                    )
                                 }
                             }
                         }
@@ -204,6 +209,7 @@ fun MelodiaApp(initialUri: Uri?) {
                 onlineBusy = false,
                 onlineQuery = if (linkTitle != null) linkTitle else text,
                 onlineResults = ranked,
+                provisional = false,
                 onlineStatus = when {
                     linkTitle != null && q == null -> "linkfound"
                     q == null -> "notfound"
@@ -365,7 +371,7 @@ fun TopBar(title: String, arabic: Boolean, online: Boolean, onToggleOnline: () -
 }
 
 @Composable
-fun OnlineResultsList(results: List<Pair<SongRef, Double>>, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+fun OnlineResultsList(results: List<Pair<SongRef, Double>>, onOpen: (String) -> Unit, provisional: Boolean = false, modifier: Modifier = Modifier) {
   var playingUrl by remember { mutableStateOf<String?>(null) }
   var player by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
 
@@ -413,7 +419,7 @@ fun OnlineResultsList(results: List<Pair<SongRef, Double>>, onOpen: (String) -> 
           Text(song.title, color = Cream, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
           Text(song.artist + (song.bpm?.let { " - " + it.roundToInt() + " BPM" } ?: ""), color = Muted, fontSize = 12.sp, maxLines = 1)
         }
-        Text((score * 100).roundToInt().toString() + "%", color = Coral, fontWeight = FontWeight.Bold)
+        Text(if (provisional) "\u2026" else (score * 100).roundToInt().toString() + "%", color = Coral, fontWeight = FontWeight.Bold)
         if (song.link != null) {
           TextButton(onClick = { onOpen(song.link) }) { Text(t("Open", "افتح"), color = Violet, fontSize = 13.sp) }
         }
@@ -480,9 +486,14 @@ fun LibraryScreen(state: UiState, onLinkChange: (String) -> Unit, onFind: () -> 
         if (hasResults) {
             Spacer(Modifier.height(8.dp))
             Text(state.onlineQuery ?: "", color = Cream, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
-            Text(t("Closest matches first", "الأقرب الأول"), color = Muted, fontSize = 12.sp)
+            Text(
+                if (state.provisional) t("Ranked from catalogue tempo data - refining with audio now",
+                                          "مرتبة من بيانات الإيقاع في الكتالوج - بحسّنها بالتحليل دلوقتي")
+                else t("Closest matches first", "الأقرب الأول"),
+                color = if (state.provisional) Coral else Muted, fontSize = 12.sp
+            )
             Spacer(Modifier.height(6.dp))
-            OnlineResultsList(results = state.onlineResults, onOpen = onOpenUrl, modifier = Modifier.weight(1f))
+            OnlineResultsList(results = state.onlineResults, onOpen = onOpenUrl, provisional = state.provisional, modifier = Modifier.weight(1f))
         } else {
             Spacer(Modifier.height(10.dp))
             Text(t("Find music that feels like this", "لاقي أغاني شبه اللي معاك"),
