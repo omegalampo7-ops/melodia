@@ -22,10 +22,10 @@ sleep 5
 
 # Install the published 0.7 release APK, not a local build.
 APK=/tmp/melodia-v2.apk
-WANT=b431d14c7962a5499e3c49b748129636f61b3567a1ab9be1be1d3a5d9c48b623
+WANT=33acf443453b9acdd782a52e9334d71d75ba68ac6cec881d1bd8a597a0d2da9b
 for try in 1 2 3 4 5; do
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 --max-time 300 -o $APK \
-    https://github.com/omegalampo7-ops/melodia-v2/releases/download/v2.0-test/melodia-2.0-test.apk && break
+    https://github.com/omegalampo7-ops/melodia-v2/releases/download/v2.1-test/melodia-2.1-test.apk && break
   echo "download try $try failed"; rm -f $APK; sleep 10
 done
 GOT=$(sha256sum $APK | cut -d' ' -f1)
@@ -163,10 +163,6 @@ $ADB logcat -d | grep -i "FATAL EXCEPTION" | tail -5 > $OUT/crash.txt
 echo "=== TOUR LOG ===" >&3; cat $OUT/tour.log >&3
 cd $GITHUB_WORKSPACE
 git config user.name "ci"; git config user.email "ci@example.com"
-git checkout --orphan shots-out; git rm -rf . >/dev/null 2>&1; git clean -fdx >/dev/null 2>&1
-cp $OUT/* . ; git add -A; git commit -qm shots
-git push -f origin shots-out > $OUT/push.log 2>&1
-echo "PUSH EXIT $?" >&3; cat $OUT/push.log >&3
 : > $OUT/answers.txt
 run_q() {
   $ADB shell am force-stop $PKG
@@ -175,12 +171,25 @@ run_q() {
   echo "### $1" >> $OUT/answers.txt
   $ADB logcat -d -s Melodia:I | grep -E "answer q=|row |no match|artist path|track path" | tail -12 >> $OUT/answers.txt
 }
+run_q "Ramin Djawadi Light of the Seven"
 run_q "احمد مكي"
+run_q "Daft Punk"
+run_q "نسيني الدنيا"
 run_q "عمرو دياب"
 run_q "حمادة هلال"
 run_q "فيروز"
 run_q "رامي صبري"
-run_q "نسيني الدنيا"
 run_q "بشرة خير"
+$ADB shell am force-stop $PKG
+$ADB shell am start -n $PKG/com.melodia.MainActivity --es q "احمد مكي" >/dev/null 2>&1
+sleep 14
+$ADB shell uiautomator dump /sdcard/win.xml >/dev/null 2>&1
+$ADB shell cat /sdcard/win.xml > $OUT/screen-ahmed.xml 2>&1
+$ADB exec-out screencap -p > $OUT/screen-ahmed.png
 $ADB logcat -d > $OUT/logcat-full.txt 2>&1
-exit 0
+
+git checkout --orphan shots-out; git rm -rf . >/dev/null 2>&1; git clean -fdx >/dev/null 2>&1
+cp $OUT/* . ; git add -A; git commit -qm shots
+git push -f origin shots-out > $OUT/push.log 2>&1
+echo "PUSH EXIT $?" >&3; cat $OUT/push.log >&3
+
