@@ -96,6 +96,7 @@ tapFind
 shot 03-q1-loading
 sleep 25; shot 04-q1-mid
 sleep 45; shot 05-q1-final
+$ADB shell input swipe 540 1900 540 700 400; sleep 2; shot 05b-q1-scrolled
 
 # SEARCH 2: same song again
 clearField
@@ -112,7 +113,9 @@ shot 07-q3-typed
 tapFind
 sleep 70; shot 08-q3-final
 
-$ADB logcat -d | grep -iE "AndroidRuntime|melodia" | tail -60 > $OUT/log.txt
+$ADB logcat -d > $OUT/logcat-full.txt
+$ADB logcat -d | grep -iE "AndroidRuntime|melodia" | tail -80 > $OUT/log.txt
+$ADB logcat -d | grep -iE "codec|omx|allocate|failed|deezer|dzcdn" | tail -400 > $OUT/codec.txt
 $ADB logcat -d | grep -i "FATAL EXCEPTION" | tail -5 > $OUT/crash.txt
 echo "=== TOUR LOG ===" >&3; cat $OUT/tour.log >&3
 cd $GITHUB_WORKSPACE
