@@ -22,10 +22,10 @@ sleep 5
 
 # Install the published 0.7 release APK, not a local build.
 APK=/tmp/melodia-v2.apk
-WANT=d4695cb4e431f2e5d1c908165709c535a88fe671e1a1c9d78df30930d0ce97ac
+WANT=e9c5bf41bb78d0ea7676e47fddacc91b7701a2ed5482a5a4ebe8216dd3e7f11e
 for try in 1 2 3 4 5; do
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 --max-time 300 -o $APK \
-    https://github.com/omegalampo7-ops/melodia-v2/releases/download/v1.6/melodia-1.6.apk && break
+    https://github.com/omegalampo7-ops/melodia-v2/releases/download/v1.8-probe/melodia-1.8-probe.apk && break
   echo "download try $try failed"; rm -f $APK; sleep 10
 done
 GOT=$(sha256sum $APK | cut -d' ' -f1)
@@ -39,6 +39,7 @@ else
 fi
 ls -l $APK
 $ADB install -r $APK
+$ADB push ci/probe.mp3 /sdcard/Download/melodia-probe.mp3
 $ADB shell pm grant $PKG android.permission.READ_MEDIA_AUDIO >/dev/null 2>&1
 $ADB shell pm grant $PKG android.permission.RECORD_AUDIO >/dev/null 2>&1
 $ADB shell dumpsys package $PKG | grep -E 'versionCode|versionName' | head -3 >> $OUT/tour.log
@@ -166,3 +167,7 @@ git checkout --orphan shots-out; git rm -rf . >/dev/null 2>&1; git clean -fdx >/
 cp $OUT/* . ; git add -A; git commit -qm shots
 git push -f origin shots-out > $OUT/push.log 2>&1
 echo "PUSH EXIT $?" >&3; cat $OUT/push.log >&3
+$ADB logcat -d | grep -E "fp probe|fp file|UnsatisfiedLink|fpcalc" >> $OUT/playback.txt 2>&1
+echo "probe lines:" >> $OUT/playback.txt
+$ADB logcat -d | grep -E "fp probe" >> $OUT/playback.txt 2>&1
+exit 0
