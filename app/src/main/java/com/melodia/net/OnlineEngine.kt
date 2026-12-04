@@ -48,41 +48,80 @@ class OnlineEngine(private val ctx: Context) {
         JSONObject(json).optJSONArray("data")?.optJSONObject(0)?.optJSONObject("artist")?.optInt("id", 0) ?: 0
     }.getOrDefault(0)
 
-    /** Related artists -> their popular tracks. This is the pool of "similar songs". */
-    fun candidatesFor(song: SongRef, perArtist: Int = 3): List<SongRef> {
+    /**
+     * The candidate pool, built from several free Deezer sources so it is a few hundred tracks
+     * rather than a dozen: the seed artist's top tracks, the top tracks of its related artists,
+     * the artist radio playlist, and the chart of the seed's genre.
+     */
+    fun candidatePool(song: SongRef, perRelated: Int = 8): List<SongRef> {
         val seed = Catalog.enrich(song)
-        val id = artistId(seed)
-        if (id == 0) return emptyList()
-        val related = runCatching {
-            Catalog.parseDeezerRelatedArtists(Catalog.httpGet("https://api.deezer.com/artist/$id/related?limit=6"))
-        }.getOrDefault(emptyList())
+        val artistId = if (seed.id > 0) seed.id else Catalog.deezerArtistId(seed.artist)
         val out = ArrayList<SongRef>()
-        for (name in related) {
-            runCatching {
-                val json = Catalog.httpGet("https://api.deezer.com/search?q=artist:${Catalog.enc(name)}&limit=$perArtist")
-                out.addAll(Catalog.parseDeezerSearch(json).filter { it.previewUrl != null })
+        if (artistId > 0) {
+            out.addAll(Catalog.deezerArtistTop(artistId, 25))
+            out.addAll(Catalog.deezerArtistRadio(artistId, 40))
+            val related = runCatching {
+                Catalog.parseDeezerRelatedArtists(
+                    Catalog.httpGet("https://api.deezer.com/artist/$artistId/related?limit=10"))
+            }.getOrDefault(emptyList())
+            for (name in related) {
+                val rid = Catalog.deezerArtistId(name)
+                if (rid > 0) out.addAll(Catalog.deezerArtistTop(rid, perRelated))
             }
         }
-        return out.distinctBy { it.title.lowercase() + "|" + it.artist.lowercase() }
+        if (seed.albumId > 0) {
+            val genre = Catalog.deezerGenreOfAlbum(seed.albumId)
+            if (genre > 0) out.addAll(Catalog.deezerGenreChart(genre, 100))
+        }
+        if (out.size < 40) {
+            // last resort: iTunes covers artists Deezer has never heard of, especially in Arabic
+            out.addAll(runCatching { Catalog.searchOnline(seed.artist, 25) }.getOrDefault(emptyList()))
+        }
+        val seedKey = (seed.title + "|" + seed.artist).lowercase()
+        return out
+            .filter { it.previewUrl != null && it.title.isNotBlank() }
+            .filter { (it.title + "|" + it.artist).lowercase() != seedKey }
+            .distinctBy { (it.title + "|" + it.artist).lowercase() }
+            .sortedByDescending { it.rank }
     }
 
-    /** Analyse the query and its candidates, then rank. Returns query features and ranked songs. */
-    fun findSimilar(song: SongRef, mode: MatchMode = MatchMode.VIBE, maxCandidates: Int = 10):
+    /** Tempo distance that treats a double or half tempo as the same groove. */
+    private fun tempoDistance(seedBpm: Double, candBpm: Double): Double =
+        listOf(0.5, 1.0, 2.0).minOf { r -> Math.abs(candBpm * r - seedBpm) }
+
+    /**
+     * Analyse the query and the most promising candidates, then rank them by audio similarity.
+     * Only the analysed slice can be ranked honestly, so the caller shows exactly those results.
+     */
+    fun findSimilar(song: SongRef, mode: MatchMode = MatchMode.VIBE, maxAnalyse: Int = 26, show: Int = 25):
         Pair<TrackFeatures?, List<Pair<SongRef, Double>>> {
         val seed = Catalog.enrich(song)
         val q = analysePreview(seed, "q_" + seed.artist + seed.title)?.let { withTempo(it, seed) }
             ?: return null to emptyList()
-        val pool = ArrayList<Candidate>()
-        for (c in candidatesFor(seed).take(maxCandidates)) {
-            val f = analysePreview(c, "c_" + c.artist + c.title)?.let { withTempo(it, c) } ?: continue
-            pool.add(Candidate(c, f))
+        // pick the slice that gets analysed: when Deezer knows the seed's tempo, prefer candidates
+        // whose published BPM is close (octave-folded), otherwise take the most popular ones
+        val seedBpm = seed.bpm
+        val full = candidatePool(seed)
+        val pool = if (seedBpm != null && seedBpm > 0) {
+            val probed = full.take(40).map { c ->
+                val b = if (c.id > 0) Catalog.deezerTrackBpm(c.id) else 0.0
+                if (b > 0) c.copy(bpm = b) else c
+            }
+            probed.sortedBy { c -> c.bpm?.let { tempoDistance(seedBpm, it) } ?: Double.MAX_VALUE }.take(maxAnalyse)
+        } else {
+            full.take(maxAnalyse)
         }
-        if (pool.isEmpty()) return q to emptyList()
-        val norm = Norm.of(pool.map { it.features } + q)
-        val ranked = pool.map { cand ->
+        val analysed = ArrayList<Candidate>()
+        for (c in pool) {
+            val f = analysePreview(c, "c_" + c.artist + c.title)?.let { withTempo(it, c) } ?: continue
+            analysed.add(Candidate(c, f))
+        }
+        if (analysed.isEmpty()) return q to emptyList()
+        val norm = Norm.of(analysed.map { it.features } + q)
+        val ranked = analysed.map { cand ->
             val (score, _) = Matcher.similarity(q, cand.features, norm, mode)
             cand.song to score
-        }.sortedByDescending { it.second }
+        }.sortedByDescending { it.second }.take(show)
         return q to ranked
     }
 }

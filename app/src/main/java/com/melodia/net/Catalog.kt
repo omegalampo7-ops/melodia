@@ -19,7 +19,10 @@ data class SongRef(
     val bpm: Double? = null,
     val previewUrl: String? = null,
     val link: String? = null,
-    val source: String = ""
+    val source: String = "",
+    val id: Int = 0,
+    val albumId: Int = 0,
+    val rank: Int = 0
 )
 
 object Catalog {
@@ -112,9 +115,13 @@ object Catalog {
                 SongRef(
                     title = o.optString("title"),
                     artist = o.optJSONObject("artist")?.optString("name") ?: "",
+                    bpm = o.optDouble("bpm", 0.0).takeIf { it > 0 },
                     previewUrl = o.optString("preview").ifBlank { null },
                     link = o.optString("link").ifBlank { null },
-                    source = "deezer"
+                    source = "deezer",
+                    id = o.optInt("id", 0),
+                    albumId = o.optJSONObject("album")?.optInt("id", 0) ?: 0,
+                    rank = o.optInt("rank", 0)
                 )
             )
         }
@@ -180,8 +187,39 @@ object Catalog {
     fun enrich(song: SongRef): SongRef {
         if (song.title.isBlank()) return song
         val found = runCatching {
-            parseDeezerSearch(httpGet("https://api.deezer.com/search?q=artist:${enc(song.artist)} track:${enc(song.title)}&limit=1"))
+            parseDeezerSearch(httpGet("https://api.deezer.com/search?q=${enc((song.artist + " " + song.title).trim())}&limit=1"))
         }.getOrDefault(emptyList())
-        return found.firstOrNull() ?: song
+        val hit = found.firstOrNull() ?: return song
+        return hit.copy(bpm = hit.bpm ?: song.bpm, link = hit.link ?: song.link)
     }
+
+    // ---------- Deezer candidate sources (all free and key-less) ----------
+
+    fun deezerArtistId(artist: String): Int = runCatching {
+        val o = JSONObject(httpGet("https://api.deezer.com/search?q=${enc(artist)}&limit=1"))
+        o.optJSONArray("data")?.optJSONObject(0)?.optJSONObject("artist")?.optInt("id", 0) ?: 0
+    }.getOrDefault(0)
+
+    fun deezerArtistTop(artistId: Int, limit: Int = 25): List<SongRef> =
+        runCatching { parseDeezerSearch(httpGet("https://api.deezer.com/artist/$artistId/top?limit=$limit")) }
+            .getOrDefault(emptyList())
+
+    fun deezerArtistRadio(artistId: Int, limit: Int = 40): List<SongRef> =
+        runCatching { parseDeezerSearch(httpGet("https://api.deezer.com/artist/$artistId/radio?limit=$limit")) }
+            .getOrDefault(emptyList())
+
+    fun deezerGenreOfAlbum(albumId: Int): Int = runCatching {
+        val o = JSONObject(httpGet("https://api.deezer.com/album/$albumId"))
+        o.optJSONObject("genres")?.optJSONArray("data")?.optJSONObject(0)?.optInt("id", 0) ?: 0
+    }.getOrDefault(0)
+
+    /** Deezer publishes a real BPM for most tracks; used to pre-pick candidates near the seed's tempo. */
+    fun deezerTrackBpm(trackId: Int): Double = runCatching {
+        val o = JSONObject(httpGet("https://api.deezer.com/track/$trackId", 6000))
+        o.optDouble("bpm", 0.0)
+    }.getOrDefault(0.0)
+
+    fun deezerGenreChart(genreId: Int, limit: Int = 100): List<SongRef> =
+        runCatching { parseDeezerSearch(httpGet("https://api.deezer.com/chart/$genreId/tracks?limit=$limit")) }
+            .getOrDefault(emptyList())
 }
