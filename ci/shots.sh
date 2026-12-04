@@ -21,16 +21,16 @@ for i in $(seq 1 60); do [ "$($ADB shell getprop sys.boot_completed | tr -d '\r'
 sleep 5
 
 # Install the published 0.7 release APK, not a local build.
-APK=/tmp/melodia-0.8.apk
-WANT=003ff25af82235a02e2221066207dd70396816d5cab085269ec5770634a5b045
+APK=/tmp/melodia-0.8.1.apk
+WANT=120a6167434590091781f45803dd94d3835648cbc4610b591ade483f51b84f33
 for try in 1 2 3 4 5; do
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 --max-time 300 -o $APK \
-    https://github.com/omegalampo7-ops/melodia/releases/download/v0.8/melodia-0.8.apk && break
+    https://github.com/omegalampo7-ops/melodia/releases/download/v0.8.1/melodia-0.8.1.apk && break
   echo "download try $try failed"; rm -f $APK; sleep 10
 done
 GOT=$(sha256sum $APK | cut -d' ' -f1)
 echo "APK sha256: $GOT"
-if [ "$GOT" = "$WANT" ]; then echo "SHA256 OK: matches 003ff25a..."; else echo "SHA256 MISMATCH: wanted $WANT"; fi
+if [ "$GOT" = "$WANT" ]; then echo "SHA256 OK: matches 120a6167..."; else echo "SHA256 MISMATCH: wanted $WANT"; fi
 ls -l $APK
 $ADB install -r $APK
 $ADB shell pm grant $PKG android.permission.READ_MEDIA_AUDIO >/dev/null 2>&1
