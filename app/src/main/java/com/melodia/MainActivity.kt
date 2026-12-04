@@ -403,27 +403,69 @@ fun OnlineResultsList(results: List<Pair<SongRef, Double>>, onOpen: (String) -> 
 
   DisposableEffect(Unit) { onDispose { stopPlayback() } }
 
+  val perArtist = HashMap<String, Int>()
+  val mainRows = ArrayList<Pair<SongRef, Double>>()
+  val tailRows = ArrayList<Pair<SongRef, Double>>()
+  for (row in results) {
+    val key = row.first.artist.trim().lowercase()
+    val used = perArtist[key] ?: 0
+    if (mainRows.size < 5 && used < 2) {
+      mainRows.add(row)
+      perArtist[key] = used + 1
+    } else {
+      tailRows.add(row)
+    }
+  }
+
   LazyColumn(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    items(results) { row ->
-      val song = row.first
-      val score = row.second
-      val preview = song.previewUrl
-      val isPlaying = preview != null && preview == playingUrl
-      Row(Modifier.fillMaxWidth().background(Surface1, RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (preview != null) {
-          TextButton(onClick = { if (isPlaying) stopPlayback() else playPreview(preview) }) {
-            Text(if (isPlaying) "\u23F8" else "\u25B6", color = Violet, fontSize = 18.sp)
-          }
-        }
-        Column(Modifier.weight(1f)) {
-          Text(song.title, color = Cream, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
-          Text(song.artist + (song.bpm?.let { " - " + it.roundToInt() + " BPM" } ?: ""), color = Muted, fontSize = 12.sp, maxLines = 1)
-        }
-        Text(if (provisional) "\u2026" else (score * 100).roundToInt().toString() + "%", color = Coral, fontWeight = FontWeight.Bold)
-        if (song.link != null) {
-          TextButton(onClick = { onOpen(song.link) }) { Text(t("Open", "افتح"), color = Violet, fontSize = 13.sp) }
-        }
+    items(mainRows) { row ->
+      OnlineRow(
+        song = row.first,
+        score = row.second,
+        provisional = provisional,
+        playing = row.first.previewUrl != null && row.first.previewUrl == playingUrl,
+        onPlay = { u -> if (u == playingUrl) stopPlayback() else playPreview(u) },
+        onOpen = onOpen
+      )
+    }
+    if (tailRows.isNotEmpty()) {
+      item {
+        Text(
+          t("More from the same artist", "\u0627\u0644\u0645\u0632\u064a\u062f \u0645\u0646 \u0646\u0641\u0633 \u0627\u0644\u0641\u0646\u0627\u0646"),
+          color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
+        )
       }
+      items(tailRows) { row ->
+        OnlineRow(
+          song = row.first,
+          score = row.second,
+          provisional = provisional,
+          playing = row.first.previewUrl != null && row.first.previewUrl == playingUrl,
+          onPlay = { u -> if (u == playingUrl) stopPlayback() else playPreview(u) },
+          onOpen = onOpen,
+          dim = true
+        )
+      }
+    }
+  }
+}
+
+@Composable
+fun OnlineRow(song: SongRef, score: Double, provisional: Boolean, playing: Boolean, onPlay: (String) -> Unit, onOpen: (String) -> Unit, dim: Boolean = false) {
+  val preview = song.previewUrl
+  Row(Modifier.fillMaxWidth().background(Surface1, RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    if (preview != null) {
+      TextButton(onClick = { onPlay(preview) }) {
+        Text(if (playing) "\u23F8" else "\u25B6", color = Violet, fontSize = 18.sp)
+      }
+    }
+    Column(Modifier.weight(1f)) {
+      Text(song.title, color = if (dim) Muted else Cream, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
+      Text(song.artist + (song.bpm?.let { " - " + it.roundToInt() + " BPM" } ?: ""), color = Muted, fontSize = 12.sp, maxLines = 1)
+    }
+    Text(if (provisional) "\u2026" else (score * 100).roundToInt().toString() + "%", color = Coral, fontWeight = FontWeight.Bold)
+    if (song.link != null) {
+      TextButton(onClick = { onOpen(song.link) }) { Text(t("Open", "\u0627\u0641\u062a\u062d"), color = Violet, fontSize = 13.sp) }
     }
   }
 }
