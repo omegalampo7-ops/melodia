@@ -22,10 +22,10 @@ for i in $(seq 1 60); do [ "$($ADB shell getprop sys.boot_completed | tr -d '\r'
 sleep 5
 
 APK=/tmp/melodia-v2.apk
-WANT=fd654b7ef1eca2fe9e6139c5361bf53bc6b56cd82531779d6091aaea5d7bea7d
+WANT=5b9d313370c794248075bde5dd42cd77d7f5d0efbe1a15be2bb7f7013146af2b
 for try in 1 2 3 4 5; do
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 --max-time 300 -o $APK \
-    https://github.com/omegalampo7-ops/melodia-v2/releases/download/v2.2-signed/melodia-2.2.apk && break
+    https://github.com/omegalampo7-ops/melodia-v2/releases/download/v2.3-signed/melodia-2.3.apk && break
   echo "download try $try failed"; rm -f $APK; sleep 10
 done
 GOT=$(sha256sum $APK | cut -d' ' -f1)
@@ -48,7 +48,11 @@ run_q() {
   $ADB shell am force-stop $PKG
   $ADB shell logcat -c >/dev/null 2>&1
   $ADB shell am start -n $PKG/com.melodia.MainActivity --es q "'$1'" >/dev/null 2>&1
-  sleep 16
+  for w in $(seq 1 20); do
+    $ADB logcat -d -s Melodia:I | grep -q "answer q=" && break
+    sleep 2
+  done
+  sleep 2
   echo "### $1" >> $OUT/answers.txt
   $ADB logcat -d -s Melodia:I | grep -E "answer q=|row |no match|artist path|track path|settled" | tail -14 >> $OUT/answers.txt
   $ADB shell uiautomator dump /sdcard/q$n.xml >/dev/null 2>&1
