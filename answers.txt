@@ -1,0 +1,95 @@
+### Ramin Djawadi Light of the Seven
+12-04 08:08:49.584  3583  3794 I Melodia : track path 'Ramin Djawadi Light of the Seven': Ramin Djawadi sim=1.0 top=10 pool=50
+12-04 08:08:54.978  3583  3583 I Melodia : answer q='Ramin Djawadi Light of the Seven' artist=Ramin Djawadi conf=1.0 rows=8
+12-04 08:08:54.978  3583  3583 I Melodia : row 78% | Ramin Djawadi - The Last of the Starks | نفس المطرب، نفس النوع، فرق 0 في السرعة، فرق 3 سنة
+12-04 08:08:54.978  3583  3583 I Melodia : row 78% | Ramin Djawadi - The Winds of Winter | نفس المطرب، نفس النوع، فرق 6 في السرعة، فرق 0 سنة
+12-04 08:08:54.979  3583  3583 I Melodia : row 68% | Ramin Djawadi - Paint It, Black | نفس المطرب، نفس النوع، فرق 0 سنة
+12-04 08:08:54.979  3583  3583 I Melodia : row 67% | Ramin Djawadi - The Rains of Castamere | نفس المطرب، نفس النوع، فرق 36 في السرعة، فرق 3 سنة
+12-04 08:08:54.979  3583  3583 I Melodia : row 66% | Ramin Djawadi - Pacific Rim (feat. Tom Morello) | نفس المطرب، نفس النوع، فرق 3 سنة
+12-04 08:08:54.979  3583  3583 I Melodia : row 66% | Ramin Djawadi - Heart-Shaped Box (Orchestral) | نفس المطرب، نفس النوع، فرق 45 في السرعة، فرق 2 سنة
+12-04 08:08:54.979  3583  3583 I Melodia : row 66% | Ramin Djawadi - Go Big Or Go Extinct (feat. Tom Morello) | نفس المطرب، نفس النوع، فرق 3 سنة
+12-04 08:08:54.979  3583  3583 I Melodia : row 60% | Ramin Djawadi - Main Title | نفس المطرب، نفس النوع، فرق 50 في السرعة، فرق 10 سنة
+### احمد مكي
+12-04 08:09:09.859  4578  4665 I Melodia : artist path 'احمد مكي': Ahmed Mekky sim=0.8333333333333334 top=10
+12-04 08:09:14.448  4578  4578 I Melodia : answer q='احمد مكي' artist=Ahmed Mekky conf=0.8333333333333334 rows=8
+12-04 08:09:14.448  4578  4578 I Melodia : row 63% | Ahmed Mekky - Meya Meya Kanet Hatefre Fel Wadaa | نفس المطرب، فرق 6 في السرعة، فرق 0 سنة
+12-04 08:09:14.448  4578  4578 I Melodia : row 53% | Ahmed Mekky - Taraqt Baabak | نفس المطرب، فرق 80 في السرعة، فرق 0 سنة
+12-04 08:09:14.448  4578  4578 I Melodia : row 51% | Ahmed Mekky - Moqadema | نفس المطرب، فرق 2 سنة
+12-04 08:09:14.448  4578  4578 I Melodia : row 51% | Ahmed Mekky - Wa'fet Nasyet Zaman | نفس المطرب، فرق 3 سنة
+12-04 08:09:14.448  4578  4578 I Melodia : row 51% | Ahmed Mekky - El Hassah El Sab'a | نفس المطرب، فرق 2 سنة
+12-04 08:09:14.448  4578  4578 I Melodia : row 51% | Ahmed Mekky - Zaman (esketsh) | نفس المطرب، فرق 2 سنة
+12-04 08:09:14.448  4578  4578 I Melodia : row 50% | Ahmed Mekky - Akhret Al Shaqawa | نفس المطرب، فرق 4 سنة
+12-04 08:09:14.448  4578  4578 I Melodia : row 50% | Ahmed Mekky - Aghla Men Al Yaqout | نفس المطرب، فرق 4 سنة
+### Daft Punk
+12-04 08:09:26.982  4998  5052 I Melodia : artist path 'Daft Punk': Daft Punk sim=1.0 top=10
+12-04 08:09:31.958  4998  4998 I Melodia : answer q='Daft Punk' artist=Daft Punk conf=1.0 rows=8
+12-04 08:09:31.958  4998  4998 I Melodia : row 78% | Daft Punk - Get Lucky (feat. Pharrell Williams and Nile Rodgers) | نفس المطرب، نفس النوع، فرق 6 في السرعة، فرق 0 سنة
+12-04 08:09:31.958  4998  4998 I Melodia : row 78% | Daft Punk - Get Lucky (Radio Edit - feat. Pharrell Williams and Nile Rodgers) | نفس المطرب، نفس النوع، فرق 6 في السرعة، فرق 0 سنة
+12-04 08:09:31.958  4998  4998 I Melodia : row 77% | Daft Punk - Lose Yourself to Dance (feat. Pharrell Williams) | نفس المطرب، نفس النوع، فرق 10 في السرعة، فرق 0 سنة
+12-04 08:09:31.958  4998  4998 I Melodia : row 69% | Daft Punk - Around the World | نفس المطرب، نفس النوع، فرق 11 في السرعة، فرق 16 سنة
+12-04 08:09:31.958  4998  4998 I Melodia : row 45% | Daft Punk - One More Time | نفس المطرب، فرق 12 سنة
+12-04 08:09:31.958  4998  4998 I Melodia : row 45% | Daft Punk - Harder, Better, Faster, Stronger | نفس المطرب، فرق 12 سنة
+12-04 08:09:31.958  4998  4998 I Melodia : row 45% | Daft Punk - Veridis Quo | نفس المطرب، فرق 12 سنة
+12-04 08:09:31.958  4998  4998 I Melodia : row 45% | Daft Punk - Something About Us | نفس المطرب، فرق 12 سنة
+### نسيني الدنيا
+12-04 08:09:46.757  5373  5425 I Melodia : track path 'نسيني الدنيا': Bishoy Safwat sim=1.0 top=2 pool=42
+12-04 08:09:51.241  5373  5373 I Melodia : answer q='نسيني الدنيا' artist=Bishoy Safwat conf=1.0 rows=4
+12-04 08:09:51.241  5373  5373 I Melodia : row 68% | Bishoy Safwat - ياما ليالي | نفس المطرب، نفس النوع، فرق 0 سنة
+12-04 08:09:51.241  5373  5373 I Melodia : row 68% | Bishoy Safwat - ويلي ويلي | نفس المطرب، نفس النوع، فرق 0 سنة
+12-04 08:09:51.241  5373  5373 I Melodia : row 68% | Bishoy Safwat - وقابلتك انت | نفس المطرب، نفس النوع، فرق 0 سنة
+12-04 08:09:51.241  5373  5373 I Melodia : row 67% | Bishoy Safwat - كنت في سيرتك | نفس المطرب، نفس النوع، فرق 1 سنة
+### عمرو دياب
+12-04 08:10:02.722  5979  6025 I Melodia : artist path 'عمرو دياب': Amr Diab sim=1.0 top=10
+12-04 08:10:07.872  5979  5979 I Melodia : answer q='عمرو دياب' artist=Amr Diab conf=1.0 rows=8
+12-04 08:10:07.872  5979  5979 I Melodia : row 74% | Amr Diab - El Alem Allah | نفس المطرب، نفس النوع، فرق 8 في السرعة، فرق 4 سنة
+12-04 08:10:07.872  5979  5979 I Melodia : row 67% | Amr Diab - Wala Ala Balo | نفس المطرب، نفس النوع، فرق 17 في السرعة، فرق 18 سنة
+12-04 08:10:07.872  5979  5979 I Melodia : row 65% | Amr Diab - Tamally Maak | نفس المطرب، نفس النوع، فرق 68 في السرعة، فرق 4 سنة
+12-04 08:10:07.872  5979  5979 I Melodia : row 62% | Amr Diab - Ana Ayesh | نفس المطرب، نفس النوع، فرق 66 في السرعة، فرق 7 سنة
+12-04 08:10:07.872  5979  5979 I Melodia : row 47% | Amr Diab - Qusad Einy | نفس المطرب، فرق 8 سنة
+12-04 08:10:07.872  5979  5979 I Melodia : row 47% | Amr Diab - Lealy Nahary | نفس المطرب، فرق 8 سنة
+12-04 08:10:07.872  5979  5979 I Melodia : row 46% | Amr Diab - We Maloh | نفس المطرب، فرق 9 سنة
+12-04 08:10:07.872  5979  5979 I Melodia : row 45% | Amr Diab - Khalik Maaya | نفس المطرب، فرق 11 سنة
+### حمادة هلال
+12-04 08:10:19.298  6309  6334 I Melodia : artist path 'حمادة هلال': Hamada Helal sim=1.0 top=10
+12-04 08:10:24.172  6309  6309 I Melodia : answer q='حمادة هلال' artist=Hamada Helal conf=1.0 rows=8
+12-04 08:10:24.172  6309  6309 I Melodia : row 68% | Hamada Helal - Demoua' | نفس المطرب، نفس النوع، فرق 0 سنة
+12-04 08:10:24.172  6309  6309 I Melodia : row 65% | Hamada Helal - El Ayam | نفس المطرب، نفس النوع، فرق 4 سنة
+12-04 08:10:24.172  6309  6309 I Melodia : row 65% | Hamada Helal - Mosh Ha'oul | نفس المطرب، نفس النوع، فرق 4 سنة
+12-04 08:10:24.172  6309  6309 I Melodia : row 65% | Hamada Helal - Waheshni | نفس المطرب، نفس النوع، فرق 4 سنة
+12-04 08:10:24.172  6309  6309 I Melodia : row 62% | Hamada Helal - Mestany Eh | نفس المطرب، نفس النوع، فرق 8 سنة
+12-04 08:10:24.172  6309  6309 I Melodia : row 60% | Hamada Helal - Sponge Bob | نفس المطرب، نفس النوع، فرق 12 سنة
+12-04 08:10:24.172  6309  6309 I Melodia : row 47% | Hamada Helal - Mohamed Nabina | نفس المطرب، فرق 8 سنة
+12-04 08:10:24.172  6309  6309 I Melodia : row 45% | Hamada Helal - أشتاق (من مسلسل المداح) | نفس المطرب، فرق 22 سنة
+### فيروز
+12-04 08:10:35.392  6866  6892 I Melodia : artist path 'فيروز': Fairuz sim=1.0 top=10
+12-04 08:10:44.295  6866  6866 I Melodia : answer q='فيروز' artist=Fairuz conf=1.0 rows=8
+12-04 08:10:44.295  6866  6866 I Melodia : row 56% | Fairuz - Habaitak Ta Neseet Al Naoum | نفس المطرب، فرق 23 في السرعة، فرق 3 سنة
+12-04 08:10:44.295  6866  6866 I Melodia : row 55% | Fairuz - Le Beirut | نفس المطرب، فرق 24 في السرعة، فرق 3 سنة
+12-04 08:10:44.295  6866  6866 I Melodia : row 48% | Fairuz - Ya tayr | نفس المطرب، فرق 29 في السرعة، فرق 14 سنة
+12-04 08:10:44.295  6866  6866 I Melodia : row 47% | Fairuz - Ana Le Habiby | نفس المطرب، فرق 8 سنة
+12-04 08:10:44.295  6866  6866 I Melodia : row 45% | Fairuz - El Bent El Shalabeya | نفس المطرب، فرق 15 سنة
+12-04 08:10:44.295  6866  6866 I Melodia : row 45% | Fairuz - Akher Ayam El Saifeye | نفس المطرب، فرق 15 سنة
+12-04 08:10:44.295  6866  6866 I Melodia : row 45% | Fairuz - Elouda Lminsiyeh | نفس المطرب، فرق 14 سنة
+12-04 08:10:44.295  6866  6866 I Melodia : row 45% | Fairuz - Konna Netlaka | نفس المطرب، فرق 28 سنة
+### رامي صبري
+12-04 08:10:54.385  7071  7104 I Melodia : artist path 'رامي صبري': Ramy Sabry sim=0.7142857142857143 top=10
+12-04 08:10:59.471  7071  7071 I Melodia : answer q='رامي صبري' artist=Ramy Sabry conf=0.7142857142857143 rows=8
+12-04 08:10:59.471  7071  7071 I Melodia : row 68% | Ramy Sabry - الحب عيبنا | نفس المطرب، نفس النوع، فرق 0 سنة
+12-04 08:10:59.471  7071  7071 I Melodia : row 67% | Ramy Sabry - غار القمر (من مسلسل وننسى اللي كان) | نفس المطرب، نفس النوع، فرق 1 سنة
+12-04 08:10:59.471  7071  7071 I Melodia : row 67% | Ramy Sabry - Shattabna | نفس المطرب، نفس النوع، فرق 1 سنة
+12-04 08:10:59.471  7071  7071 I Melodia : row 60% | Ramy Sabry - Bahebek Ya Omy | نفس المطرب، نفس النوع، فرق 17 سنة
+12-04 08:10:59.471  7071  7071 I Melodia : row 60% | Ramy Sabry - Kelma | نفس المطرب، نفس النوع، فرق 17 سنة
+12-04 08:10:59.471  7071  7071 I Melodia : row 45% | Ramy Sabry - Faker Zaman | نفس المطرب، فرق 11 سنة
+12-04 08:10:59.471  7071  7071 I Melodia : row 45% | Ramy Sabry - Kelma | نفس المطرب، فرق 17 سنة
+12-04 08:10:59.471  7071  7071 I Melodia : row 45% | Ramy Sabry - Fi Eih | نفس المطرب، فرق 11 سنة
+### بشرة خير
+12-04 08:11:12.645  7288  7310 I Melodia : track path 'بشرة خير': Hussain Al Jassmi sim=0.875 top=10 pool=50
+12-04 08:11:17.087  7288  7288 I Melodia : answer q='بشرة خير' artist=Hussain Al Jassmi conf=0.875 rows=8
+12-04 08:11:17.087  7288  7288 I Melodia : row 50% | Hussain Al Jassmi - Ahel Cairo | نفس المطرب، فرق 4 سنة
+12-04 08:11:17.087  7288  7288 I Melodia : row 50% | Hussain Al Jassmi - Jadila | نفس المطرب، فرق 80 في السرعة، فرق 4 سنة
+12-04 08:11:17.087  7288  7288 I Melodia : row 49% | Hussain Al Jassmi - Seta Sobeh | نفس المطرب، فرق 5 سنة
+12-04 08:11:17.087  7288  7288 I Melodia : row 49% | Hussain Al Jassmi - Wajed Qalbi | نفس المطرب، فرق 5 سنة
+12-04 08:11:17.087  7288  7288 I Melodia : row 48% | Hussain Al Jassmi - Bel Bont El3areedh | نفس المطرب، فرق 6 سنة
+12-04 08:11:17.088  7288  7288 I Melodia : row 47% | Hussain Al Jassmi - Dag El Galb | نفس المطرب، فرق 7 سنة
+12-04 08:11:17.088  7288  7288 I Melodia : row 45% | Hussain Al Jassmi - Ama Baraw | نفس المطرب، فرق 11 سنة
+12-04 08:11:17.088  7288  7288 I Melodia : row 45% | Hussain Al Jassmi - Alghargan | نفس المطرب، فرق 11 سنة
