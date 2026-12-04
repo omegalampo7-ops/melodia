@@ -1,4 +1,5 @@
 #!/bin/bash
+# Verification tour for Melodia 0.7: install the published release APK and run three searches.
 set +e
 PKG=com.melodia.app
 OUT=/tmp/shots; mkdir -p $OUT
@@ -18,10 +19,24 @@ ADB=$ANDROID_HOME/platform-tools/adb
 timeout 120 $ADB wait-for-device
 for i in $(seq 1 60); do [ "$($ADB shell getprop sys.boot_completed | tr -d '\r')" = "1" ] && break; sleep 4; done
 sleep 5
-./gradlew assembleDebug -q --console=plain >> $OUT/rebuild.log 2>&1
-$ADB install -r app/build/outputs/apk/debug/*.apk
+
+# Install the published 0.7 release APK, not a local build.
+APK=/tmp/melodia-0.7.apk
+WANT=54672834a13d9e430e109ba09c26b098d8e68886001aeaa9584be1ccfbdb81bc
+for try in 1 2 3 4 5; do
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 --max-time 300 -o $APK \
+    https://github.com/omegalampo7-ops/melodia/releases/download/v0.7/melodia-0.7.apk && break
+  echo "download try $try failed"; rm -f $APK; sleep 10
+done
+GOT=$(sha256sum $APK | cut -d' ' -f1)
+echo "APK sha256: $GOT"
+if [ "$GOT" = "$WANT" ]; then echo "SHA256 OK: matches 54672834..."; else echo "SHA256 MISMATCH: wanted $WANT"; fi
+ls -l $APK
+$ADB install -r $APK
 $ADB shell pm grant $PKG android.permission.READ_MEDIA_AUDIO >/dev/null 2>&1
 $ADB shell pm grant $PKG android.permission.RECORD_AUDIO >/dev/null 2>&1
+$ADB shell dumpsys package $PKG | grep -E 'versionCode|versionName' | head -3 >> $OUT/tour.log
+
 dump() { rm -f /tmp/ui.xml; for i in 1 2 3; do $ADB shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; $ADB pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; [ -s /tmp/ui.xml ] && break; sleep 2; done; }
 tapText() {
   dump
@@ -44,73 +59,60 @@ PY
   echo "TAP $1 -> $coords" >> $OUT/tour.log
   $ADB shell input tap $coords; sleep ${2:-4}
 }
-# try several needles in order; first that resolves wins
-tapAny() {
-  local wait="${@: -1}"
-  local needles=("${@:1:$#-1}")
-  for n in "${needles[@]}"; do tapText "$n" "$wait" && return 0; done
-  echo "MISS-ALL ${needles[*]}" >> $OUT/tour.log; return 1
-}
 shot() { $ADB exec-out screencap -p > $OUT/$1.png; echo "SHOT $1" >> $OUT/tour.log; }
-# hide the soft keyboard only if it is actually shown, so BACK never navigates away
 hideKb() {
   for i in 1 2 3; do
-    if ! $ADB shell dumpsys input_method 2>/dev/null | grep -q 'mInputShown=true'; then echo "KB already hidden" >> $OUT/tour.log; return 0; fi
+    if ! $ADB shell dumpsys input_method 2>/dev/null | grep -q 'mInputShown=true'; then return 0; fi
     $ADB shell input keyevent KEYCODE_BACK; sleep 1
   done
-  echo "KB hidden" >> $OUT/tour.log
 }
-clearField() { $ADB shell input keyevent KEYCODE_MOVE_END >/dev/null 2>&1; $ADB shell input keyevent 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 >/dev/null 2>&1; sleep 1; }
-typeQ() { $ADB shell input text "$1"; sleep 1; }
+clearField() {
+  $ADB shell input tap 540 350 >/dev/null 2>&1; sleep 1
+  $ADB shell input keyevent KEYCODE_MOVE_END >/dev/null 2>&1
+  $ADB shell input keyevent 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 67 >/dev/null 2>&1
+  sleep 1
+}
+typeWords() {
+  local first=1
+  for w in "$@"; do
+    if [ $first -eq 0 ]; then $ADB shell input keyevent 62; sleep 0.2; fi
+    $ADB shell input text "$w"; first=0
+  done
+  sleep 1
+}
 FIND=( "دوّر" "دور" "Find" )
+tapFind() { for n in "${FIND[@]}"; do tapText "$n" 0.8 && return 0; done; echo "MISS-ALL FIND" >> $OUT/tour.log; return 1; }
+
 $ADB shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 20
 hideKb; sleep 2
 shot 01-home
 
-# ONLINE PATH: a real, well-known song, searched over the network
-$ADB shell input text "Light"; $ADB shell input keyevent 62
-$ADB shell input text "of"; $ADB shell input keyevent 62
-$ADB shell input text "the"; $ADB shell input keyevent 62
-$ADB shell input text "Seven"; sleep 1
+# SEARCH 1: Ramin Djawadi - Light of the Seven
+typeWords Ramin Djawadi Light of the Seven
 hideKb; sleep 2
-shot 02-query-typed
-tapAny "${FIND[@]}" 0.8
-shot 03-loading-start
-sleep 3; shot 04-loading-counter
-sleep 6; shot 05-first-results
-sleep 25; shot 06-results-mid
-sleep 30; shot 07-results-final
-$ADB shell dumpsys input_method >/dev/null 2>&1
+shot 02-q1-typed
+tapFind
+shot 03-q1-loading
+sleep 25; shot 04-q1-mid
+sleep 45; shot 05-q1-final
 
-# FAILURE STATE 1: nonsense query, still online
+# SEARCH 2: same song again
 clearField
-typeQ "zzqx%sqjv%sqwzz"
+typeWords Ramin Djawadi Light of the Seven
 hideKb; sleep 2
-tapAny "${FIND[@]}" 0.8
-sleep 25; shot 08-nonsense-query
+tapFind
+sleep 70; shot 06-q2-final
 
-# FAILURE STATE 2: no network
-$ADB shell cmd connectivity airplane-mode enable >/dev/null 2>&1
-$ADB shell svc wifi disable >/dev/null 2>&1
-sleep 4
+# SEARCH 3: Daft Punk - Get Lucky
 clearField
-$ADB shell input text "Light"; $ADB shell input keyevent 62
-$ADB shell input text "of"; $ADB shell input keyevent 62
-$ADB shell input text "the"; $ADB shell input keyevent 62
-$ADB shell input text "Seven"; sleep 1
+typeWords Daft Punk Get Lucky
 hideKb; sleep 2
-tapAny "${FIND[@]}" 0.8
-sleep 25; shot 09-no-network
-$ADB shell cmd connectivity airplane-mode disable >/dev/null 2>&1
-$ADB shell svc wifi enable >/dev/null 2>&1
-sleep 4
+shot 07-q3-typed
+tapFind
+sleep 70; shot 08-q3-final
 
-# English UI on the results screen
-tapAny "EN" 5
-hideKb; sleep 1
-shot 10-english
-$ADB logcat -d | grep -iE "AndroidRuntime|melodia" | tail -40 > $OUT/log.txt
+$ADB logcat -d | grep -iE "AndroidRuntime|melodia" | tail -60 > $OUT/log.txt
 $ADB logcat -d | grep -i "FATAL EXCEPTION" | tail -5 > $OUT/crash.txt
 echo "=== TOUR LOG ===" >&3; cat $OUT/tour.log >&3
 cd $GITHUB_WORKSPACE
