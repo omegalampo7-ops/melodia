@@ -1,0 +1,79 @@
+STAGE 04:22:58 START nproc=4 mem=15
+STAGE 04:23:05 SDKMANAGER-BEGIN
+STAGE 04:23:36 SDKMANAGER-END
+STAGE 04:23:37 AVD-CREATED
+/usr/local/lib/android/sdk/emulator/emulator
+accel:
+0
+KVM (version 12) is installed and usable.
+accel
+STAGE 04:23:37 EMULATOR-LAUNCHED
+STAGE 04:23:51 DEVICE-CONNECTED
+STAGE 04:24:15 BOOTED
+EMU-ABI x86_64,arm64-v8a
+EMU-SDK 34
+PKG-PRESENT-BEFORE 
+RELEASE-APK bytes=7719799 sha256=38c6880f7d87f9a70583b3793ae9270a8dff0707b57c12f819c7a7fb4acc70ba
+Verifies
+Number of signers: 1
+V2 Signer: certificate SHA-256 digest: 4b384a72c1dd3dfbe4df5527e43c6a809688b67157e374ff50e998b2acd0f8d0
+package: name='com.melodia.app' versionCode='38' versionName='2.7' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+NATIVE lib/arm64-v8a/libandroidx.graphics.path.so
+NATIVE lib/arm64-v8a/libmelodiafp.so
+NATIVE lib/x86_64/libandroidx.graphics.path.so
+NATIVE lib/x86_64/libmelodiafp.so
+STAGE 04:24:23 A-RELEASE-INSTALL-BEGIN
+A-RELEASE-INSTALL exit=0
+Performing Streamed Install
+Success
+    primaryCpuAbi=x86_64
+    versionCode=38 minSdk=24 targetSdk=36
+    versionName=2.7
+STAGE 04:24:32 A-RELEASE-INSTALL-END
+SNAP 04:24:32 exit=0
+A-INSTALLED-VERSION     versionName=2.7
+A-KEYBOARD-ON-LAUNCH mInputShown=false
+A-FOCUS   mCurrentFocus=Window{de3dc7a u0 com.melodia.app/com.melodia.MainActivity}
+STAGE 04:25:00 A-HOME-CAPTURED
+SNAP 04:25:00 exit=0
+A-SEARCH-FOCUS   mCurrentFocus=Window{de3dc7a u0 com.melodia.app/com.melodia.MainActivity}
+STAGE 04:25:31 A-SEARCH-CAPTURED
+SNAP 04:25:31 exit=0
+OLD-APK bytes=6521625 sha256=120a6167434590091781f45803dd94d3835648cbc4610b591ade483f51b84f33
+V2 Signer: certificate SHA-256 digest: ce90e43cbc90dc9c06e7ffc16775ef73ff97d3031de288d2fba7e0d2008ecc01
+STAGE 04:25:32 B-OLD-OVER-RELEASE-BEGIN
+B-OLD-OVER-RELEASE exit=1
+Performing Streamed Install
+adb: failed to install /tmp/old.apk: Failure [INSTALL_FAILED_VERSION_DOWNGRADE: Downgrade detected: Update version code 9 is older than current 38]
+
+STAGE 04:25:32 B-OLD-OVER-RELEASE-END
+SNAP 04:25:33 exit=0
+STAGE 04:25:33 C-UNINSTALL
+Success
+STAGE 04:25:35 C-OLD-CLEAN-INSTALL-BEGIN
+C-OLD-CLEAN-INSTALL exit=0
+Performing Streamed Install
+Success
+    versionCode=9 minSdk=24 targetSdk=36
+    versionName=0.8.1
+STAGE 04:25:39 C-OLD-CLEAN-INSTALL-END
+SNAP 04:25:39 exit=0
+V26-APK bytes=7719799 sha256=be2f0939515ee989afe3b5a421bcc1711dfc49f7a55195c727c7e305de215f02
+V2 Signer: certificate SHA-256 digest: 4b384a72c1dd3dfbe4df5527e43c6a809688b67157e374ff50e998b2acd0f8d0
+STAGE 04:25:40 D-UNINSTALL
+Success
+STAGE 04:25:40 D-V26-INSTALL-BEGIN
+D-V26-INSTALL exit=0
+Performing Streamed Install
+Success
+    versionCode=37 minSdk=24 targetSdk=36
+    versionName=2.6
+STAGE 04:25:43 D-V26-INSTALL-END
+STAGE 04:25:43 D-V27-OVER-V26-BEGIN
+D-V27-OVER-V26 exit=0
+Performing Streamed Install
+Success
+    versionCode=38 minSdk=24 targetSdk=36
+    versionName=2.7
+STAGE 04:25:47 D-V27-OVER-V26-END
+SNAP 04:25:48 exit=0

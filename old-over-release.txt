@@ -1,0 +1,3 @@
+Performing Streamed Install
+adb: failed to install /tmp/old.apk: Failure [INSTALL_FAILED_VERSION_DOWNGRADE: Downgrade detected: Update version code 9 is older than current 38]
+

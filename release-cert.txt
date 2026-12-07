@@ -1,0 +1,18 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V2 Signer: certificate DN: CN=Lampo, O=Melodia, C=EG
+V2 Signer: certificate SHA-256 digest: 4b384a72c1dd3dfbe4df5527e43c6a809688b67157e374ff50e998b2acd0f8d0
+V2 Signer: certificate SHA-1 digest: cc4a0a078710a7a2c5670ee7f6bb1f6e98624c32
+V2 Signer: certificate MD5 digest: 49d5f47a6897db06d5be7d8be02320f7
+V2 Signer: key algorithm: RSA
+V2 Signer: key size (bits): 2048
+V2 Signer: public key SHA-256 digest: bef1fbaf8279301c9af4db4839ea438a209386ef67bec3fc01e05611a2c61303
+V2 Signer: public key SHA-1 digest: 46482419d67d658fc167a852bba3d7f4e102ba1d
+V2 Signer: public key MD5 digest: 83812532b72aa3b2050a43252cc62e90
