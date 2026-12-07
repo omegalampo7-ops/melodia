@@ -35,7 +35,7 @@ cat $OUT/old-install.txt >> $OUT/tour.log
 $ADB shell pm list packages | grep melodia >> $OUT/tour.log
 
 # 2. The release under test.
-curl -fsSL -o /tmp/release.apk https://github.com/omegalampo7-ops/melodia/releases/download/store-apk/melodia-release.apk
+curl -fsSL -o /tmp/release.apk https://github.com/omegalampo7-ops/melodia-v2/releases/download/v2.7/melodia-2.7.apk
 echo "RELEASE-APK bytes=$(stat -c%s /tmp/release.apk) sha256=$(sha256sum /tmp/release.apk | cut -d' ' -f1)" >> $OUT/tour.log
 $BT/apksigner verify --verbose --print-certs /tmp/release.apk > $OUT/release-cert.txt 2>&1
 cat $OUT/release-cert.txt >> $OUT/tour.log
