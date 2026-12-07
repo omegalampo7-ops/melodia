@@ -29,12 +29,13 @@ sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
 export ANDROID_SDK_ROOT=$ANDROID_HOME
 export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
 SDKM=$ANDROID_HOME/cmdline-tools/latest/bin
-yes | timeout 120 $SDKM sdkmanager --licenses >/dev/null 2>&1
+yes | timeout 120 $SDKM/sdkmanager --licenses >/dev/null 2>&1
 st SDKMANAGER-BEGIN
-timeout 600 $SDKM sdkmanager "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" 2>&1 | tail -2
+timeout 900 $SDKM/sdkmanager "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" 2>&1 | tee $OUT/sdk.log | tail -3 >&3
 st SDKMANAGER-END
-echo no | timeout 120 $SDKM avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_6 --force
+echo no | timeout 120 $SDKM/avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_6 --force
 st AVD-CREATED
+ls $ANDROID_HOME/emulator/emulator >> $OUT/tour.log 2>&1 || { echo "EMULATOR-MISSING $ANDROID_HOME/emulator/emulator" >> $OUT/tour.log; tail -20 $OUT/sdk.log >> $OUT/tour.log; snap; echo "=== TOUR LOG ===" >&3; cat $OUT/tour.log >&3; exit 1; }
 $ANDROID_HOME/emulator/emulator -accel-check >> $OUT/tour.log 2>&1
 ls -l /dev/kvm >> $OUT/tour.log 2>&1
 nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -gpu swiftshader_indirect -no-snapshot -no-boot-anim > $OUT/emu.log 2>&1 &
