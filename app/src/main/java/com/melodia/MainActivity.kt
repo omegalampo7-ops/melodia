@@ -43,8 +43,6 @@ import com.melodia.net.OnlineEngine
 import com.melodia.net.SongRef
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -539,10 +537,8 @@ fun OnlineRow(song: SongRef, score: Double, provisional: Boolean, playing: Boole
 fun LibraryScreen(state: UiState, onLinkChange: (String) -> Unit, onFind: () -> Unit, hasPermission: Boolean,
                   onScan: () -> Unit, onPick: () -> Unit, onRecord: () -> Unit, onOpen: (TrackRef) -> Unit,
                   onToggleOnline: () -> Unit, onSample: () -> Unit, onOpenUrl: (String) -> Unit) {
-    val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val hasResults = state.onlineResults.isNotEmpty()
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     Column(Modifier.fillMaxSize().padding(16.dp).imePadding()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
@@ -550,7 +546,7 @@ fun LibraryScreen(state: UiState, onLinkChange: (String) -> Unit, onFind: () -> 
                 onValueChange = onLinkChange,
                 singleLine = true,
                 placeholder = { Text(t("Song name or link", "اسم الأغنية أو اللينك"), color = Muted, fontSize = 16.sp) },
-                modifier = Modifier.weight(1f).focusRequester(focus),
+                modifier = Modifier.weight(1f),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); onFind() }),
                 colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Cream, unfocusedTextColor = Cream)
