@@ -9,8 +9,8 @@ android {
     applicationId = "com.melodia.app"
     minSdk = 24
     targetSdk = 36
-    versionCode = 9
-    versionName = "0.8.1"
+    versionCode = 10
+    versionName = "0.8.2"
   }
   signingConfigs {
     create("debugConfig") {
@@ -36,7 +36,9 @@ android {
     debug { signingConfig = signingConfigs.getByName("debugConfig") }
     release {
       signingConfigs.findByName("release")?.let { signingConfig = it }
-      ndk { abiFilters += listOf("arm64-v8a") }
+      // One release file for every phone: 64-bit ARM, 32-bit ARM, and the
+      // emulator ABI the install proof runs on.
+      ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
   }
   compileOptions {
