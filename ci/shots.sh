@@ -38,7 +38,28 @@ timeout 900 $SDKM/sdkmanager "emulator" "platform-tools" "system-images;android-
 st SDKMANAGER-END
 echo no | timeout 120 $SDKM/avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_6 --force
 st AVD-CREATED
-ls $ANDROID_HOME/emulator/emulator >> $OUT/tour.log 2>&1 || { echo "EMULATOR-MISSING $ANDROID_HOME/emulator/emulator" >> $OUT/tour.log; tail -20 $OUT/sdk.log >> $OUT/tour.log; snap; echo "=== TOUR LOG ===" >&3; cat $OUT/tour.log >&3; exit 1; }
+ls $ANDROID_HOME/emulator/emulator >> $OUT/tour.log 2>&1 || { echo "EMULATOR-MISSING $ANDROID_HOME/emulator/emulator" >> $OUT/tour.log; tail -20 $OUT/sdk.log >> $OUT/tour.log; snap; 
+# D. The upgrade the user will actually do: 2.6 already installed, 2.7 over it.
+curl -fsSL --max-time 240 -o /tmp/v26.apk https://github.com/omegalampo7-ops/melodia-v2/releases/download/v2.6/melodia-2.6.apk
+echo "V26-APK bytes=$(stat -c%s /tmp/v26.apk) sha256=$(sha256sum /tmp/v26.apk | cut -d' ' -f1)" >> $OUT/tour.log
+$BT/apksigner verify --print-certs /tmp/v26.apk 2>&1 | grep -E 'certificate SHA-256' >> $OUT/tour.log
+st D-UNINSTALL
+$ADB uninstall $PKG >> $OUT/tour.log 2>&1
+st D-V26-INSTALL-BEGIN
+$ADB install /tmp/v26.apk > $OUT/v26-install.txt 2>&1
+echo "D-V26-INSTALL exit=$?" >> $OUT/tour.log
+cat $OUT/v26-install.txt >> $OUT/tour.log
+$ADB shell dumpsys package $PKG | grep -E 'versionCode=|versionName=' | head -2 >> $OUT/tour.log
+st D-V26-INSTALL-END
+st D-V27-OVER-V26-BEGIN
+$ADB install /tmp/release.apk > $OUT/v27-over-v26.txt 2>&1
+echo "D-V27-OVER-V26 exit=$?" >> $OUT/tour.log
+cat $OUT/v27-over-v26.txt >> $OUT/tour.log
+$ADB shell dumpsys package $PKG | grep -E 'versionCode=|versionName=' | head -2 >> $OUT/tour.log
+st D-V27-OVER-V26-END
+snap
+
+echo "=== TOUR LOG ===" >&3; cat $OUT/tour.log >&3; exit 1; }
 $ANDROID_HOME/emulator/emulator -accel-check >> $OUT/tour.log 2>&1
 nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -gpu swiftshader_indirect -no-snapshot -no-boot-anim > $OUT/emu.log 2>&1 &
 st EMULATOR-LAUNCHED
@@ -57,7 +78,28 @@ if [ "$BOOT" != "1" ]; then
   echo "--- emu.log tail ---" >> $OUT/tour.log
   tail -40 $OUT/emu.log >> $OUT/tour.log
   snap
-  echo "=== TOUR LOG ===" >&3; cat $OUT/tour.log >&3
+  
+# D. The upgrade the user will actually do: 2.6 already installed, 2.7 over it.
+curl -fsSL --max-time 240 -o /tmp/v26.apk https://github.com/omegalampo7-ops/melodia-v2/releases/download/v2.6/melodia-2.6.apk
+echo "V26-APK bytes=$(stat -c%s /tmp/v26.apk) sha256=$(sha256sum /tmp/v26.apk | cut -d' ' -f1)" >> $OUT/tour.log
+$BT/apksigner verify --print-certs /tmp/v26.apk 2>&1 | grep -E 'certificate SHA-256' >> $OUT/tour.log
+st D-UNINSTALL
+$ADB uninstall $PKG >> $OUT/tour.log 2>&1
+st D-V26-INSTALL-BEGIN
+$ADB install /tmp/v26.apk > $OUT/v26-install.txt 2>&1
+echo "D-V26-INSTALL exit=$?" >> $OUT/tour.log
+cat $OUT/v26-install.txt >> $OUT/tour.log
+$ADB shell dumpsys package $PKG | grep -E 'versionCode=|versionName=' | head -2 >> $OUT/tour.log
+st D-V26-INSTALL-END
+st D-V27-OVER-V26-BEGIN
+$ADB install /tmp/release.apk > $OUT/v27-over-v26.txt 2>&1
+echo "D-V27-OVER-V26 exit=$?" >> $OUT/tour.log
+cat $OUT/v27-over-v26.txt >> $OUT/tour.log
+$ADB shell dumpsys package $PKG | grep -E 'versionCode=|versionName=' | head -2 >> $OUT/tour.log
+st D-V27-OVER-V26-END
+snap
+
+echo "=== TOUR LOG ===" >&3; cat $OUT/tour.log >&3
   exit 1
 fi
 st BOOTED
@@ -131,6 +173,27 @@ echo "C-OLD-CLEAN-INSTALL exit=$?" >> $OUT/tour.log
 cat $OUT/old-install.txt >> $OUT/tour.log
 $ADB shell dumpsys package $PKG | grep -E 'versionCode=|versionName=' | head -3 >> $OUT/tour.log
 st C-OLD-CLEAN-INSTALL-END
+snap
+
+
+# D. The upgrade the user will actually do: 2.6 already installed, 2.7 over it.
+curl -fsSL --max-time 240 -o /tmp/v26.apk https://github.com/omegalampo7-ops/melodia-v2/releases/download/v2.6/melodia-2.6.apk
+echo "V26-APK bytes=$(stat -c%s /tmp/v26.apk) sha256=$(sha256sum /tmp/v26.apk | cut -d' ' -f1)" >> $OUT/tour.log
+$BT/apksigner verify --print-certs /tmp/v26.apk 2>&1 | grep -E 'certificate SHA-256' >> $OUT/tour.log
+st D-UNINSTALL
+$ADB uninstall $PKG >> $OUT/tour.log 2>&1
+st D-V26-INSTALL-BEGIN
+$ADB install /tmp/v26.apk > $OUT/v26-install.txt 2>&1
+echo "D-V26-INSTALL exit=$?" >> $OUT/tour.log
+cat $OUT/v26-install.txt >> $OUT/tour.log
+$ADB shell dumpsys package $PKG | grep -E 'versionCode=|versionName=' | head -2 >> $OUT/tour.log
+st D-V26-INSTALL-END
+st D-V27-OVER-V26-BEGIN
+$ADB install /tmp/release.apk > $OUT/v27-over-v26.txt 2>&1
+echo "D-V27-OVER-V26 exit=$?" >> $OUT/tour.log
+cat $OUT/v27-over-v26.txt >> $OUT/tour.log
+$ADB shell dumpsys package $PKG | grep -E 'versionCode=|versionName=' | head -2 >> $OUT/tour.log
+st D-V27-OVER-V26-END
 snap
 
 echo "=== TOUR LOG ===" >&3; cat $OUT/tour.log >&3
