@@ -1,8 +1,11 @@
 #!/bin/bash
-# Release proof. Installs the signed release APK that will actually be handed
-# out, on a clean emulator, launches it, and photographs it running. Also
-# records what the installer says about the 0.8.1 file that would not install,
-# so the reason is a message from Android rather than a guess.
+# Release proof, in the order a user would hit it.
+#   A. A clean device, the release under test: does it install, does it run,
+#      does the keyboard stay down on launch, what does the screen look like.
+#   B. What happens if the old 0.8.1 is already there: does the release install
+#      over it, and if not, exactly what does Android say.
+#   C. The old 0.8.1 file on a clean device: proof it is a valid package, so
+#      the user's "package appears to be invalid" is not the file.
 # Every blocking command has a hard timeout and every stage is snapshotted to
 # the shots-out branch, so a stall leaves evidence instead of an empty log.
 set +e
@@ -37,7 +40,6 @@ echo no | timeout 120 $SDKM/avdmanager create avd -n t -k "system-images;android
 st AVD-CREATED
 ls $ANDROID_HOME/emulator/emulator >> $OUT/tour.log 2>&1 || { echo "EMULATOR-MISSING $ANDROID_HOME/emulator/emulator" >> $OUT/tour.log; tail -20 $OUT/sdk.log >> $OUT/tour.log; snap; echo "=== TOUR LOG ===" >&3; cat $OUT/tour.log >&3; exit 1; }
 $ANDROID_HOME/emulator/emulator -accel-check >> $OUT/tour.log 2>&1
-ls -l /dev/kvm >> $OUT/tour.log 2>&1
 nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -gpu swiftshader_indirect -no-snapshot -no-boot-anim > $OUT/emu.log 2>&1 &
 st EMULATOR-LAUNCHED
 ADBP=$ANDROID_HOME/platform-tools/adb
@@ -60,53 +62,41 @@ if [ "$BOOT" != "1" ]; then
 fi
 st BOOTED
 sleep 5
-ADB="timeout 120 $ADBP"
+ADB="timeout 150 $ADBP"
 BT=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
 echo "EMU-ABI $($ADB shell getprop ro.product.cpu.abilist | tr -d '\r')" >> $OUT/tour.log
 echo "EMU-SDK $($ADB shell getprop ro.build.version.sdk | tr -d '\r')" >> $OUT/tour.log
+echo "PKG-PRESENT-BEFORE $($ADB shell pm list packages $PKG | tr -d '\r')" >> $OUT/tour.log
 
-# 1. The file that would not install, on a machine that can parse it.
-curl -fsSL --max-time 180 -o /tmp/old.apk https://github.com/omegalampo7-ops/melodia/releases/download/v0.8.1/melodia-0.8.1.apk
-echo "OLD-APK bytes=$(stat -c%s /tmp/old.apk) sha256=$(sha256sum /tmp/old.apk | cut -d' ' -f1)" >> $OUT/tour.log
-st OLD-INSTALL-BEGIN
-$ADB install /tmp/old.apk > $OUT/old-install.txt 2>&1
-echo "OLD-INSTALL exit=$?" >> $OUT/tour.log
-cat $OUT/old-install.txt >> $OUT/tour.log
-$ADB shell pm list packages | grep melodia >> $OUT/tour.log
-st OLD-INSTALL-END
-snap
-
-# 2. The release under test.
-curl -fsSL --max-time 180 -o /tmp/release.apk https://github.com/omegalampo7-ops/melodia-v2/releases/download/v2.7/melodia-2.7.apk
+curl -fsSL --max-time 240 -o /tmp/release.apk https://github.com/omegalampo7-ops/melodia-v2/releases/download/v2.7/melodia-2.7.apk
 echo "RELEASE-APK bytes=$(stat -c%s /tmp/release.apk) sha256=$(sha256sum /tmp/release.apk | cut -d' ' -f1)" >> $OUT/tour.log
 $BT/apksigner verify --verbose --print-certs /tmp/release.apk > $OUT/release-cert.txt 2>&1
-cat $OUT/release-cert.txt >> $OUT/tour.log
+grep -E 'Verifies|certificate SHA-256|Number of signers' $OUT/release-cert.txt >> $OUT/tour.log
 $BT/aapt2 dump badging /tmp/release.apk 2>/dev/null | head -1 >> $OUT/tour.log
 unzip -l /tmp/release.apk | grep 'lib/' | awk '{print "NATIVE " $4}' >> $OUT/tour.log
-st RELEASE-INSTALL-BEGIN
+
+# A. The release under test, on a clean device.
+st A-RELEASE-INSTALL-BEGIN
 $ADB install /tmp/release.apk > $OUT/release-install.txt 2>&1
-echo "RELEASE-INSTALL exit=$?" >> $OUT/tour.log
+echo "A-RELEASE-INSTALL exit=$?" >> $OUT/tour.log
 cat $OUT/release-install.txt >> $OUT/tour.log
 $ADB shell dumpsys package $PKG | grep -E 'versionCode=|versionName=|primaryCpuAbi=' | head -5 >> $OUT/tour.log
-st RELEASE-INSTALL-END
+st A-RELEASE-INSTALL-END
 snap
-
-# 3. It runs, and it does not open the keyboard by itself.
 $ADB shell pm grant $PKG android.permission.READ_MEDIA_AUDIO >/dev/null 2>&1
 $ADB shell pm grant $PKG android.permission.RECORD_AUDIO >/dev/null 2>&1
 $ADB shell am force-stop $PKG
 $ADB shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 20
-echo "KEYBOARD-ON-LAUNCH $($ADB shell dumpsys input_method 2>/dev/null | grep -o 'mInputShown=[a-z]*' | head -1)" >> $OUT/tour.log
-echo "FOCUS $($ADB shell dumpsys window | grep -m1 mCurrentFocus)" >> $OUT/tour.log
+echo "A-INSTALLED-VERSION $($ADB shell dumpsys package $PKG | grep -m1 versionName | tr -d '\r')" >> $OUT/tour.log
+echo "A-KEYBOARD-ON-LAUNCH $($ADB shell dumpsys input_method 2>/dev/null | grep -o 'mInputShown=[a-z]*' | head -1)" >> $OUT/tour.log
+echo "A-FOCUS $($ADB shell dumpsys window | grep -m1 mCurrentFocus)" >> $OUT/tour.log
 $ADB exec-out screencap -p > $OUT/01-release-home.png
 $ADB shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
 $ADB pull /sdcard/ui.xml $OUT/ui-release-home.xml >/dev/null 2>&1
 $ADB logcat -d | grep -i 'FATAL EXCEPTION' | tail -5 > $OUT/crash.txt
-st HOME-CAPTURED
+st A-HOME-CAPTURED
 snap
-
-# 4. A real search, so the screenshot is the app working and not a splash.
 $ADB shell input text "Daft"; $ADB shell input keyevent 62; $ADB shell input text "Punk"
 sleep 2
 $ADB shell input keyevent 66
@@ -114,10 +104,34 @@ sleep 18
 $ADB exec-out screencap -p > $OUT/02-release-search.png
 $ADB shell uiautomator dump /sdcard/ui2.xml >/dev/null 2>&1
 $ADB pull /sdcard/ui2.xml $OUT/ui-release-search.xml >/dev/null 2>&1
-echo "SEARCH-FOCUS $($ADB shell dumpsys window | grep -m1 mCurrentFocus)" >> $OUT/tour.log
+echo "A-SEARCH-FOCUS $($ADB shell dumpsys window | grep -m1 mCurrentFocus)" >> $OUT/tour.log
 timeout 180 $ADB logcat -d > $OUT/logcat-full.txt 2>&1
 $ADB logcat -d | grep -i 'FATAL EXCEPTION' | tail -5 > $OUT/crash.txt
-st SEARCH-CAPTURED
+st A-SEARCH-CAPTURED
+snap
+
+# B. The old 0.8.1 arriving over the release, which is what the user has.
+curl -fsSL --max-time 240 -o /tmp/old.apk https://github.com/omegalampo7-ops/melodia/releases/download/v0.8.1/melodia-0.8.1.apk
+echo "OLD-APK bytes=$(stat -c%s /tmp/old.apk) sha256=$(sha256sum /tmp/old.apk | cut -d' ' -f1)" >> $OUT/tour.log
+$BT/apksigner verify --print-certs /tmp/old.apk 2>&1 | grep -E 'certificate SHA-256|Number of signers' >> $OUT/tour.log
+st B-OLD-OVER-RELEASE-BEGIN
+$ADB install /tmp/old.apk > $OUT/old-over-release.txt 2>&1
+echo "B-OLD-OVER-RELEASE exit=$?" >> $OUT/tour.log
+cat $OUT/old-over-release.txt >> $OUT/tour.log
+st B-OLD-OVER-RELEASE-END
+snap
+
+# C. The old file on a clean device: is the package itself valid?
+st C-UNINSTALL
+$ADB uninstall $PKG >> $OUT/tour.log 2>&1
+$ADB shell pm list packages $PKG >> $OUT/tour.log 2>&1
+st C-OLD-CLEAN-INSTALL-BEGIN
+$ADB install /tmp/old.apk > $OUT/old-install.txt 2>&1
+echo "C-OLD-CLEAN-INSTALL exit=$?" >> $OUT/tour.log
+cat $OUT/old-install.txt >> $OUT/tour.log
+$ADB shell dumpsys package $PKG | grep -E 'versionCode=|versionName=' | head -3 >> $OUT/tour.log
+st C-OLD-CLEAN-INSTALL-END
+snap
 
 echo "=== TOUR LOG ===" >&3; cat $OUT/tour.log >&3
 cd $GITHUB_WORKSPACE
