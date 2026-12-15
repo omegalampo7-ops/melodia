@@ -1,0 +1,76 @@
+PROPRIETARY SOFTWARE LICENCE - ALL RIGHTS RESERVED
+
+Copyright (c) 2026 OMEGA Song (أوميجا سونج). All rights reserved.
+
+This licence covers Melodia and every file in this repository, except files that
+carry their own licence notice (see section 6).
+
+1. OWNERSHIP
+The software in this repository - source code, object code, resources, artwork,
+sounds, written content, database structure and documentation - is the exclusive
+property of OMEGA Song (أوميجا سونج) ("the owner"). Copyright in the software, including the
+rights granted by the Intellectual Property Protection Law of the Arab Republic
+of Egypt (Law No. 82 of 2002, as amended) and by international copyright
+treaties, belongs to the owner from the moment each part was created. The git
+history of this repository records that creation.
+
+2. NO LICENCE IS GRANTED
+Nothing in this repository, and nothing in its public availability, grants you
+any right, title or interest in the software other than the limited permission
+in section 3. Making the repository or the app publicly readable or publicly
+downloadable is not a waiver of any right.
+
+3. WHAT YOU MAY DO
+You may install and run an unmodified copy of an official build of the app for
+your own personal, non-commercial use, and you may keep one backup copy,
+provided every copyright, licence and attribution notice stays intact.
+
+4. WHAT YOU MAY NOT DO
+Without the owner's prior written permission you may not:
+(a) copy, reproduce, publish, upload, share or distribute the software, in
+    whole or in part, in source or binary form;
+(b) modify, adapt, translate, arrange or create derivative works from it;
+(c) sell, rent, lease, sublicense or otherwise make it available for value, or
+    include it in another product or service;
+(d) reverse engineer, decompile, disassemble or otherwise try to derive its
+    source code, except where Egyptian law expressly allows it;
+(e) remove, hide or alter any copyright, licence or attribution notice;
+(f) use the app's name, logo, icon or other distinctive elements in a way that
+    suggests endorsement, affiliation or origin you do not have;
+(g) use the software, or any part of its design, to build or promote a
+    competing product.
+
+5. NO TRANSFER
+This licence grants no ownership and may not be transferred. Any attempt to
+acquire rights beyond section 3 has no effect.
+
+6. THIRD-PARTY COMPONENTS
+This repository builds on third-party libraries, fonts, data sets and tools.
+Those components remain under their own licences and this licence does not
+extend to them. Where a THIRD-PARTY.md or NOTICE file exists in this
+repository, it lists them.
+
+7. TERMINATION
+Any breach of this licence ends the permission in section 3 immediately. On
+termination you must stop using the app and delete every copy you hold.
+
+8. NO WARRANTY AND LIMITATION OF LIABILITY
+The software is provided "as is", without warranty of any kind. To the extent
+Egyptian law allows, the owner is not liable for any damage arising from the
+software or from its use.
+
+9. GOVERNING LAW
+This licence is governed by the laws of the Arab Republic of Egypt, and the
+courts of Egypt have jurisdiction over any dispute about it.
+
+Contact: omegasong9@gmail.com
+
+---
+
+ملخص بالعربي (غير ملزم - النص الإنجليزي هو المرجع)
+
+هذا التطبيق وكل ملف في هذا المستودع ملك OMEGA Song (أوميجا سونج) وحده، وكل الحقوق محفوظة.
+المسموح لك هو تثبيت نسخة رسمية غير معدّلة واستخدامها لنفسك فقط. ممنوع نسخ
+الكود أو نشره أو توزيعه أو تعديله أو بيعه أو استخدامه داخل منتج آخر، وممنوع
+إزالة إشعارات الحقوق. أي مخالفة تنهي حق الاستخدام فوراً. القانون الحاكم هو
+قانون جمهورية مصر العربية.

@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (c) 2026 OMEGA Song (أوميجا سونج). All rights reserved.
+  This file is part of Melodia, proprietary software.
+  Copying, modification or distribution without written permission is prohibited.
+  See the LICENSE file in the repository root. Contact: omegasong9@gmail.com
+-->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <!-- INTERNET is used only by the optional online mode: a link or a search word is sent to Deezer/iTunes.
        Audio is never uploaded, and the offline mode works with the network off. -->

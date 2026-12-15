@@ -1,1 +1,7 @@
+<!--
+  Copyright (c) 2026 OMEGA Song (أوميجا سونج). All rights reserved.
+  This file is part of Melodia, proprietary software.
+  Copying, modification or distribution without written permission is prohibited.
+  See the LICENSE file in the repository root. Contact: omegasong9@gmail.com
+-->
 <resources><style name="Theme.Melodia" parent="android:Theme.Material.NoActionBar"><item name="android:statusBarColor">#14101F</item><item name="android:windowBackground">#14101F</item></style></resources>
